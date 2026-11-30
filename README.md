@@ -18,7 +18,7 @@ ALD_models_plot.R  ->  N_thaw_models.R  ->  4D_min_models.R  ->  analysis script
    (z*)                 (N_AL)               (N_thaw, N_min, N_inorg)  (figures, numbers)
 ```
 
-All plotting scripts take their colours, theme and figure sizes from `plot_style.R`, which should sit in `R_scripts/`.
+All plotting scripts take their colours, theme and figure sizes from `plot_style.R`. It sits in `R_scripts/`, together with `organic_N_spinout.R`, which `4D_min_extended.R` sources.
 
 ### 1. Main model chain
 
@@ -46,8 +46,9 @@ Run these after all runs of the main chain have finished.
 
 | Script | What it does | Main output |
 |---|---|---|
-| `4D_min_extended.R` | Same as `4D_min_models.R`, but continues the run after 2099 without further thaw, repeating the climate of the last 20 years, until the organic pool N_thaw,org is mineralised. | `spinout_<ssp>/spinout_remaining_organic_N_<ssp>_<model>.csv` |
-| `organic_N_spinout_mean.R` | Multi-model mean of the spin-out per SSP: remaining organic N, mineralisation flux and the years until 50, 90 and 95 % of the 2099 pool is mineralised. | figures and CSV tables |
+| `4D_min_extended.R` | Same model as `4D_min_models.R`, written to `output_data_ext`. At the end it runs the spin-out with `R_scripts/organic_N_spinout.R`. | same output as `4D_min_models.R`, plus `spinout_<ssp>/` |
+| `R_scripts/organic_N_spinout.R` | Spin-out of the organic pool N_thaw,org left in 2099: no further thaw, soil temperatures of 2080–2099 repeated, same monthly mineralisation rule. Runs until 99.9 % of the pool is mineralised. Not run on its own. | `spinout_<ssp>/spinout_remaining_organic_N_<ssp>_<model>.csv`, maps, figures |
+| `analysis_spinout.R` | Multi-model mean of the spin-out per SSP: remaining N_thaw,org, N_min and the years until 50, 90 and 95 % of the 2099 pool is mineralised. | figures and CSV tables |
 
 ### 4. Temperature experiment
 
@@ -88,7 +89,7 @@ Rscript N_mass_balance_models.R
 Rscript N_inorg_maps.R
 Rscript spatial_plotting.R
 Rscript flux_comparison.R
-Rscript organic_N_spinout_mean.R
+Rscript analysis_spinout.R
 Rscript 4D_min_fixT_analysis.R
 ```
 
@@ -128,30 +129,6 @@ The input data are not included in this repository. The scripts expect them in `
 | `sm_<ssp>_60deg.nc` | Relative soil moisture | CMIP6 |
 
 `flux_comparison.R` also needs CMIP6 N fixation and N deposition (kg N m⁻² s⁻¹) and observational estimates of both.
-
-## Data and output storage
-
-The mineralisation runs (`4D_min_models.R`, `4D_min_extended.R`, `4D_min_fixT.R`)
-write monthly, depth-resolved NetCDF files (about XX GB per SSP and model,
-about XX TB in total). They are therefore not stored in this repository but
-in a separate output folder, set by `out_base` at the top of each script.
-The analysis scripts read the results from the same folder (`base_dir`).
-
-Before running the scripts, set these paths to a location with enough space:
-
-| Script | Setting | Content |
-|---|---|---|
-| `4D_min_models.R` | `out_base` | main runs |
-| `4D_min_extended.R` | `out_base` | runs with spin-out after 2099 |
-| `4D_min_fixT.R` | `out_base` | fixed-temperature runs |
-| `analysis_csv_models.R`, `N_mass_balance_models.R`, `N_inorg_maps.R`, `flux_comparison.R` | `base_dir`, `thaw_base` | read the main runs |
-| `analysis_spinout.R` | `base_dir` | reads the spin-out runs |
-| `4D_min_fixT_analysis.R` | `dir_transient`, `dir_fixT` | read the main and fixT runs |
-
-Smaller outputs (z* and N_AL, `output_data_final/`) and all tables and figures
-of the analysis scripts are written inside the project folder.
-
-The model output used in the paper is available at [DOI / repository].
 
 ---
 
