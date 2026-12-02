@@ -36,10 +36,10 @@ Run these after all runs of the main chain have finished.
 |---|---|---|
 | `N_thaw_check.R` | Checks N_AL for the present day (2000–2020) with the raw and the bias-corrected z\* of each model, with the ESA CCI z\*, and with z\* = 3 m and 5 m. With z\* = 3 m it must reproduce the soil N stock. | z\* files of `ALD_models_plot.R`, input data |
 | `analysis_N_thaw.R` | N_AL and N_thaw,cum per model: pan-Arctic and biome stocks, numbers for the text, N stocks 0–3 m and 0–5 m, time series, maps of the present day and of the change by 2080–2099, the biome map and the N depth profiles. | output of `N_thaw_models.R` |
-| `analysis_csv_models.R` | Pan-Arctic time series of N_min, N_inorg and N_thaw,inorg, cumulative sums, seasonal cycles, values per m² and the numbers for the text. | diagnostics CSVs of `4D_min_models.R` |
+| `N_inorg_change_maps.R` | Maps of N_inorg (g N m⁻² yr⁻¹): present day and change by 2080–2099, multi-model mean per SSP. Also saves the map data used in Figure 4 (`analysis_N_inorg/Fig4_map_data.rds`). Run it **before** `analysis_csv_models.R`. | monthly NetCDF maps of `4D_min_models.R` |
+| `analysis_csv_models.R` | Pan-Arctic time series of N_min, N_inorg and N_thaw,inorg, cumulative sums, seasonal cycles, values per m² and the numbers for the text. Combines the time series with the maps of `N_inorg_change_maps.R` into Figure 4. | diagnostics CSVs of `4D_min_models.R`, `analysis_N_inorg/Fig4_map_data.rds` |
 | `N_mass_balance_models.R` | N mass balance (frozen, thawed organic, released as inorganic N) for every model run, with the spin-out after 2099. | output of `N_thaw_models.R`, `4D_min_models.R`, `4D_min_extended.R` |
 | `N_inorg_maps.R` | Map of N_inorg (g N m⁻² yr⁻¹) averaged over a chosen period, as the mean of the models of each SSP, in discrete classes, with map statistics per model. | monthly NetCDF maps of `4D_min_models.R` |
-| `spatial_plotting.R` | Other maps of the model output. | NetCDF output of `4D_min_models.R` |
 | `flux_comparison.R` | Compares N_inorg from thaw with N fixation and N deposition, pan-Arctic and by biome, for the present day (1995–2014) and 2080–2099 (SSP1-2.6, SSP3-7.0, SSP5-8.5). Present-day fixation and deposition are the mean of CMIP6 and observations. Loaded tables are cached; `Rscript flux_comparison.R load` only fills the cache. | output of `4D_min_models.R`, CMIP6 fixation and deposition |
 
 ### 3. Spin-out after 2099
@@ -57,7 +57,18 @@ Run these after all runs of the main chain have finished.
 | `4D_min_fixT.R` | Same as `4D_min_models.R`, but ξ_T is calculated from the 1850–1900 monthly soil-temperature climatology of each layer (at least 0 °C). Thaw stays transient, so only the effect of soil warming on the mineralisation rate is removed. | `<model>_2perc_fixT/` |
 | `4D_min_fixT_analysis.R` | Splits the increase in N_min into a temperature effect (transient run − fixT run) and an active-layer effect (change in the fixT run). | figures and CSV tables |
 
-### 5. Helper
+### 5. Figures of the paper
+
+All scripts are run from the project folder; each figure is saved as one file.
+
+| Figure | Script | File |
+|---|---|---|
+| 1 | `analysis_N_thaw.R` | `new_graphs/Fig1_biomes_profiles.pdf` |
+| 2 | `ALD_models_plot.R` | `new_graphs/Fig2_zstar.pdf` |
+| 3 | `analysis_N_thaw.R` | `new_graphs/Fig3_Nthaw.pdf` |
+| 4 | `analysis_csv_models.R` (maps from `N_inorg_change_maps.R`) | `diagnostic_csv_analysis_models_latest/Fig4_Ninorg_with_maps_anomaly.pdf` |
+
+### 6. Helper
 
 | Script | What it does |
 |---|---|
@@ -84,10 +95,10 @@ Rscript 4D_min_fixT.R 585 Nor          # fixed-temperature run
 # analysis: after all runs have finished
 Rscript N_thaw_check.R 585
 Rscript analysis_N_thaw.R
+Rscript N_inorg_change_maps.R      # before analysis_csv_models.R (maps of Figure 4)
 Rscript analysis_csv_models.R
 Rscript N_mass_balance_models.R
 Rscript N_inorg_maps.R
-Rscript spatial_plotting.R
 Rscript flux_comparison.R
 Rscript analysis_spinout.R
 Rscript 4D_min_fixT_analysis.R
