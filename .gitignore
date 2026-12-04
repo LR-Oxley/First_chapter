@@ -1,6 +1,18 @@
 *.nc
 *.tif
 .Rhistory
+.RData
 data/
 output/
 
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store
+*.rds
+*.nc
+ALD_analysis/
+analysis_N_inorg/
+diagnostic_csv_analysis_models/
+diagnostic_csv_analysis_models_latest/
+temp_attribution/

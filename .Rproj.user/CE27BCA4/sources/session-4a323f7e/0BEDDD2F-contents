@@ -1,0 +1,503 @@
+# thawing and mineralisation
+# clean version of computing thawed N, the N losses through denitrification and runoff, 
+# and the increased mineralisation due to higher soil temp;
+library(terra)
+options(repos = c(CRAN = "https://cloud.r-project.org"))
+install.packages("tidyverse")
+library(ggplot2)
+#.rs.restartR()
+# Load NetCDF files
+ALD <- rast("mean_ssp585_corr_new.nc")
+
+# For tundra, barren, and wetlands: set to NA where ALD < 1
+#capped_ALD <- ifel(ALD > 1, 1, ALD)
+#capped_ALD <- ifel(ALD > 3, 3, ALD)
+
+ALD<-capped_ALD
+rm(capped_ALD)
+plot(ALD[[250]])
+N_data <- rast("TN_30deg_corr.nc", lyr = 1)
+LC <- rast("LC_remapnn_corr.nc")
+# Set common extent
+common_extent <- ext(-179.95, 179.95, 30, 90)
+ext(ALD) <- ext(N_data) <- ext(LC) <- common_extent
+LC <- resample(LC, N_data, method = "near")
+
+test_ALD <- ALD[[1:250]] # 1980 - 2099
+
+
+#plot(test_temp[[2]])
+# Create masks
+taiga_mask    <- LC %in% c(1,2,3,4,5,8,9)
+tundra_mask   <- LC %in% c(6,7,10)
+wetlands_mask <- LC == 11
+barren_mask   <- LC %in% c(15,16)
+
+# Land cover parameters
+params <- list(
+  taiga = c(a = 0.007, b = 0.097, k = 0.027),
+  tundra = c(a = 0.01, b = 0.017, k = 0.019),
+  barren = c(a = 0, b = 0.0161, k = 0.016)
+)
+
+
+# Normalize Nitrogen
+normalize_N <- function(N, a, b, k) {
+  A_3m <- 3 * a + (b / k) * (1 - exp(-3 * k))
+  N / A_3m
+}
+
+taiga_N <- normalize_N(N_data * taiga_mask, params$taiga['a'], params$taiga['b'], params$taiga['k'])
+tundra_N <- normalize_N(N_data * tundra_mask, params$tundra['a'], params$tundra['b'], params$tundra['k'])
+barren_N <- normalize_N(N_data * barren_mask, params$barren['a'], params$barren['b'], params$barren['k'])
+wetlands_N <- (N_data * wetlands_mask) / 3
+
+
+
+# Load and prepare temperature data
+temp_data <- rast("mean_ST_585_clean_final.nc")
+ext(temp_data) <- common_extent
+crs(temp_data)<-crs(ALD)
+plot(temp_data[[2]])
+# Test with subset of data
+
+test_temp <- temp_data[[1:250]]  # 1980 - 2099
+test_temp<- test_temp - 273.15
+
+# Define Nitrogen loss parameters
+f_n_loss <- 0.4927715
+f_denitrification_nitrate <- 0.4927401
+f_runoff <- 3.137 * 10^(-05)
+
+plot(test_temp[[2]])
+# Parameters
+Ea_nitrification <- 80000   # J/mol
+Ed_nitrification <- 200000  # J/mol
+Ea_denitrification <- 47000   # J/mol
+Ed_denitrification <- 200000  # J/mol
+k_base_nitrification <- 0.1235 # from QUINCY output
+t_opt_C <- 28
+
+
+
+# Define peaked_arrhenius function with your specific formulation
+peaked_arrhenius <- function(temp_C, Ea, Ed, t_opt_C = 28) {
+  # Gas constant
+  R_gas <- 8.314462618
+  
+  # Convert to Kelvin
+  temp_K <- temp_C + 273.15
+  t_opt_K <- t_opt_C + 273.15
+  
+  # Helper terms
+  hlp1 <- temp_K - t_opt_K
+  hlp2 <- temp_K * t_opt_K * R_gas
+  
+  # Core Arrhenius terms
+  numerator <- Ed * exp(Ea * hlp1 / hlp2)
+  denominator <- Ed - Ea * (1 - exp(Ed * hlp1 / hlp2))
+  
+  # Calculate result
+  result <- numerator / denominator
+  
+  
+  return(result)
+}
+
+
+
+# --- 1️⃣ Compute thawed N ---
+
+compute_thawed_N <- function(ALD, N, a, b, k) {
+  A_ALD <- a * ALD + (b / k) * (1 - exp(-k * ALD))
+  total_thawed <-ifel(N == 0, NA, N * A_ALD)
+}
+# --- Wetlands variant ---
+
+compute_thawed_N_wetlands <- function(ALD, N) {
+  
+  total_thawed <- ifel(N == 0, NA, N * ALD)
+  
+  
+  list(total_thawed = total_thawed)
+}
+
+
+
+# --- 2 Compute mineralisation flux ---
+#######
+
+
+compute_flux <- function(total_thawed, temp_data,
+                         k_base_nitrification, Ea, Ed, t_opt_C = 28) {
+  
+  # Compute temperature-dependent rate factor
+  
+  
+  k_factor <- peaked_arrhenius(temp_data, Ea, Ed, t_opt_C)
+  
+  # Create land mask: pixels that have soil carbon data
+  land_mask <- !is.na(total_thawed)
+  
+  # For land pixels with missing temp: use base rate (k_factor = 1)
+  # For ocean pixels: set to NA
+  k_factor <- terra::ifel(land_mask, 
+                          terra::ifel(is.na(k_factor), 1, k_factor), 
+                          NA)
+  
+  # Compute temperature-modified rate constant
+  k_t <- k_factor * k_base_nitrification # 12%
+  
+  # Calculate slow→fast flux (ocean pixels will be NA) == mineralised N = fast available pool;
+  mineralised_N <- total_thawed * k_t
+  
+  list(
+    mineralised_N = mineralised_N,
+    k_t_values = k_t,
+    land_mask = land_mask
+  )
+}
+
+
+update_total_thawed <- function(total_thawed, mineralised_N) {
+  # Direct arithmetic with protection against negative values
+  total_thawed_after_mineralisation <- terra::ifel(total_thawed - mineralised_N < 0, 0, total_thawed - mineralised_N)
+  
+  list(
+    total_thawed_after_mineralisation = total_thawed_after_mineralisation
+  )
+}
+
+
+
+plot(test_ALD[[250]])
+# Step 1: Total Thawed N
+#######
+thawed_taiga <- compute_thawed_N(test_ALD, taiga_N,
+                                 a=params$taiga['a'],
+                                 b=params$taiga['b'],
+                                 k=params$taiga['k'])
+
+taiga_thawed_total <- writeRaster(thawed_taiga, "taiga_total_thawed_N_585_3m_lim_std.tif")
+rm(taiga_thawed_total,thawed_taiga )
+thawed_tundra <- compute_thawed_N(test_ALD, tundra_N,
+                                  a=params$tundra['a'],
+                                  b=params$tundra['b'],
+                                  k=params$tundra['k'])
+
+tundra_thawed_total <- writeRaster(thawed_tundra, "tundra_total_thawed_N_585_3m_lim_std.tif")
+plot(tundra_thawed_total)
+rm(thawed_tundra,tundra_thawed_total )
+thawed_barren <- compute_thawed_N(test_ALD, barren_N,
+                                  a=params$barren['a'],
+                                  b=params$barren['b'],
+                                  k=params$barren['k'])
+
+barren_thawed_total <- writeRaster(thawed_barren, "barren_total_thawed_N_585_3m_lim_std.tif")
+rm(barren_thawed_total, thawed_barren, tundra_N_mat_2d, barren_N_mat_2d, taiga_N_mat_2d)
+thawed_wetlands <- compute_thawed_N_wetlands(test_ALD, wetlands_N)
+
+wetlands_thawed_total <- writeRaster(thawed_wetlands$total_thawed, "wetlands_total_thawed_N_585_3m_lim_std.tif")
+rm(wetlands_thawed_total, thawed_wetlands)
+
+library(terra)
+tundra_thawed_total<-rast("tundra_total_thawed_N_585_3m_lim_std.tif")
+taiga_thawed_total<-rast("taiga_total_thawed_N_585_3m_lim_std.tif")
+barren_thawed_total<-rast("barren_total_thawed_N_585_3m_lim_std.tif")
+wetlands_thawed_total<-rast("wetlands_total_thawed_N_585_3m_lim_std.tif")
+
+taiga_thawed_total[is.na(taiga_thawed_total)] <- 0
+tundra_thawed_total[is.na(tundra_thawed_total)] <- 0
+barren_thawed_total[is.na(barren_thawed_total)] <- 0
+wetlands_thawed_total[is.na(wetlands_thawed_total)] <- 0
+# Combine the rasters for each year
+combined_thawed <- tundra_thawed_total + barren_thawed_total + wetlands_thawed_total+taiga_thawed_total
+rm(tundra_thawed_total,barren_thawed_total,wetlands_thawed_total, taiga_thawed_total)
+#combined_thawed <- tundra_thawed_total + barren_thawed_total + wetlands_thawed_total
+combined_thawed <- ifel(combined_thawed == 0, NA, combined_thawed)
+plot(combined_thawed[[250]])
+writeRaster(combined_thawed, "arctic_total_thawed_585_3m_lim_std.tif")
+rm(combined_thawed)
+
+.rs.restartR()
+
+
+library(terra)
+# Step 2: Mineralisation flux
+thawed_total<-rast("arctic_total_thawed_585_3m_lim.tif")
+plot(thawed_total[[2]])
+# First compute the flux
+k_base_nitrification<-0.1235
+
+flux_result <- compute_flux(thawed_total, test_temp, k_base_nitrification, Ea_nitrification, Ed_nitrification, t_opt_C)
+print(flux_result)
+plot(flux_result$mineralised_N[[2]])
+writeRaster(flux_result$mineralised_N, "arctic_mineralised_N_585.tif")
+
+
+
+mineralised_N<-rast("tundra_biome_mineralised_N_585_2m_lim_std.tif")
+
+# Then update the pools using the computed flux
+pools_result <- update_total_thawed(thawed_total, mineralised_N)
+
+writeRaster(pools_result$total_thawed_after_mineralisation, "tundra_biome_total_thawed_after_mineralisation_585_2m_lim_std.tif")
+
+
+
+
+
+#### plotting mineralised N 
+
+#plot total N release in Pg
+library(terra)
+mineralised_585<-rast("arctic_mineralised_N_585_3m_lim.tif")
+mineralised_370<-rast("arctic_mineralised_N_370_3m_lim.tif")
+mineralised_245<-rast("arctic_mineralised_N_245_3m_lim.tif")
+mineralised_126<-rast("arctic_mineralised_N_126_3m_lim.tif")
+mineralised_585_std<-rast("arctic_mineralised_N_585_3m_lim_std.tif")
+mineralised_370_std<-rast("arctic_mineralised_N_370_3m_lim_std.tif")
+mineralised_245_std<-rast("arctic_mineralised_N_245_3m_lim_std.tif")
+mineralised_126_std<-rast("arctic_mineralised_N_126_3m_lim_std.tif")
+
+mineralised_126_wo_temp<-rast("arctic_mineralised_N_126_mean_no_temp.tif")
+mineralised_126_wo_temp_std<-rast("arctic_mineralised_N_126_std_no_temp.tif")
+mineralised_245_wo_temp<-rast("arctic_mineralised_N_245_mean_no_temp.tif")
+mineralised_245_wo_temp_std<-rast("arctic_mineralised_N_245_std_no_temp.tif")
+mineralised_370_wo_temp<-rast("arctic_mineralised_N_370_mean_no_temp.tif")
+mineralised_370_wo_temp_std<-rast("arctic_mineralised_N_370_std_no_temp.tif")
+mineralised_585_wo_temp<-rast("arctic_mineralised_N_585_mean_no_temp.tif")
+mineralised_585_wo_temp_std<-rast("arctic_mineralised_N_585_std_no_temp.tif")
+
+library(terra)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(zoo)
+
+
+
+# Helper function to extract time series for total Pg 
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  total_mean <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_sd <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_mean <- total_mean / 1e12  # kg → Pg
+  total_sd <- total_sd / 1e12
+  
+  tibble(
+    Year = years,
+    Mean = total_mean,
+    SD = total_sd,
+    SSP = ssp
+  )
+}
+
+# in kg / m2
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  
+  # total area (m2)
+  total_area <- global(area_rast, sum, na.rm = TRUE)[, 1]
+  
+  # area-weighted mean (kg / m2)
+  mean_weighted <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  # area-weighted SD (still in kg / m2)
+  sd_weighted <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  tibble(
+    Year = years,
+    Mean = mean_weighted,   # kg / m2
+    SD   = sd_weighted,     # kg / m2
+    SSP  = ssp
+  )
+}
+
+# Define years (adjust if needed)
+years <- 1850:(1850 + nlyr(mineralised_126_wo_temp) - 1)
+
+# Calculate cell area
+cell_area <- cellSize(mineralised_126_wo_temp, unit = "m")
+
+df_585<-extract_ts(mineralised_585, mineralised_585_std, "SSP585", years, cell_area)
+df_370 <- extract_ts(mineralised_370, mineralised_370_std, "SSP370", years, cell_area)
+df_245 <- extract_ts(mineralised_245, mineralised_245_std, "SSP245", years, cell_area)
+df_126 <- extract_ts(mineralised_126, mineralised_126_std, "SSP126", years, cell_area)
+
+df_585_wo_temp<- extract_ts(mineralised_585_wo_temp, mineralised_585_wo_temp_std, "SSP585", years, cell_area)
+df_370_wo_temp <- extract_ts(mineralised_370_wo_temp, mineralised_370_wo_temp_std, "SSP370", years, cell_area)
+df_245_wo_temp <- extract_ts(mineralised_245_wo_temp, mineralised_245_wo_temp_std, "SSP245", years, cell_area)
+df_126_wo_temp <- extract_ts(mineralised_126_wo_temp, mineralised_126_wo_temp_std, "SSP126", years, cell_area)
+
+# Combine all data
+df_wo_temp<-bind_rows(df_585_wo_temp, df_370_wo_temp, df_245_wo_temp,df_126_wo_temp)
+df_all <- bind_rows(df_585, df_370, df_245, df_126)
+tail(df_585)
+
+
+# in g/m2
+df <- df %>%
+  mutate(
+    Mean = Mean * 1000,
+    SD   = SD * 1000
+  )
+# Function to compute anomalies relative to 1880-1900
+compute_anomaly <- function(df_wo_temp) {
+  # Calculate baseline (1880-1900) - changed from 1860-1900 to match your description
+  ref <- df_wo_temp %>%
+    filter(Year >= 1990, Year <= 2010)  # or 1860-1900 if you prefer
+  
+  # Calculate reference period statistics
+  ref_mean <- mean(ref$Mean, na.rm = TRUE)
+  ref_std <- mean(ref$SD, na.rm = TRUE)
+  
+  # Compute anomalies
+  df_wo_temp %>%
+    mutate(
+      Mean_anom = Mean - ref_mean,
+      # Subtract reference period standard deviation
+      SD_anom = SD - ref_std
+    )
+}
+
+# Apply anomaly calculation
+df_all_anom <- df_wo_temp %>%
+  group_by(SSP) %>%
+  group_modify(~ compute_anomaly(.)) %>%
+  ungroup()
+
+# Add period column (before/after 2015)
+df_all_anom <- df_all_anom %>%
+  mutate(Period = ifelse(Year < 2015, "Before 2015", "After 2015"))
+
+df_all_anom <- df_all_anom %>%
+  arrange(SSP, Year) %>%
+  group_by(SSP) %>%
+  mutate(
+    Rolling_Mean_anom = rollapply(
+      Mean_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    ),
+    Rolling_SD_anom = rollapply(
+      SD_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    )
+  ) %>%
+  ungroup() 
+  
+
+# Define colors for SSP scenarios (matching typical IPCC colors)
+ssp_colors <- c(
+  "SSP126" = "red",  
+  "SSP245" = "orange",  
+  "SSP370" = "darkgreen", 
+  "SSP585" = "blue"   
+)
+
+# Create the plot
+ggplot(df_all_anom, aes(x = Year, y = Mean_anom, group = SSP)) +
+  
+  # Before 2015: Black lines & grey ribbons
+  geom_line(data = filter(df_all_anom, Period == "Before 2015"), 
+            color = "black", linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "Before 2015"),
+   #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom),
+    #          fill = "grey", alpha = 0.2) +
+  
+  # After 2015: Colored lines & ribbons
+  geom_line(data = filter(df_all_anom, Period == "After 2015"),
+            aes(color = SSP), linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "After 2015"),
+   #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom, fill = SSP),
+    #          alpha = 0.15) +
+  
+  # Rolling Mean before 2015 (Black line)
+  geom_line(data = filter(df_all_anom, Year < 2015),
+            aes(y = Rolling_Mean_anom), color = "black", 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling Mean after 2015 (Colored lines)
+  geom_line(data = filter(df_all_anom, Year >= 2015),
+            aes(y = Rolling_Mean_anom, color = SSP), 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling STD before 2015 (Grey ribbon)
+  geom_ribbon(data = filter(df_all_anom, Year < 2015),
+              aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                  ymax = Rolling_Mean_anom + Rolling_SD_anom),
+              fill = "grey", alpha = 0.15) +
+  
+  # Rolling STD after 2015 (Colored ribbons) - COMMENTED OUT as in your original
+  geom_ribbon(data = filter(df_all_anom, Year >= 2015),
+               aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                   ymax = Rolling_Mean_anom + Rolling_SD_anom, 
+                   fill = SSP),
+               alpha = 0.15) +
+  
+  # Vertical line for 2015
+  geom_vline(xintercept = 2015, linetype = "dashed", color = "black") +
+  
+  # Labels and title - UPDATED for your nitrogen data
+  labs(x = "Year", 
+       y = "Mineralised Nitrogen [Pg N]", 
+       color = "SSP Scenario", 
+       fill = "SSP Scenario") +
+  
+  # Color scales
+  scale_color_manual(values = ssp_colors) +
+  scale_fill_manual(values = ssp_colors) +
+  
+  # Theme settings
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    axis.text = element_text(size = 10),
+    axis.title = element_text(size = 10)
+  )
+
+library(dplyr)
+
+
+
+
+
+# to see % of total N that has mineralised
+N_total<-rast("no_lim/arctic_total_thawed_126_no_lim.tif")
+N_fast<-rast("arctic_mineralised_N_126_no_lim_mean.tif")
+
+library(terra)
+
+Ntot_time <- app(N_total, sum, na.rm = TRUE)
+Nfast_time <- app(N_fast, sum, na.rm = TRUE)
+
+percent_mineralised_time <- ifel(
+  Ntot_time > 0,
+  (Nfast_time / Ntot_time) * 100,
+  NA
+)
+
+cell_area <- cellSize(Ntot_time, unit = "km")
+
+total_N_aw <- global(Ntot_time * cell_area, "sum", na.rm = TRUE)
+fast_N_aw  <- global(Nfast_time * cell_area, "sum", na.rm = TRUE)
+
+
+percent_mineralised_arctic_aw <- (fast_N_aw / total_N_aw) * 100
+
+# Use the LAST layer only
+Ntot_end  <- N_total[[nlyr(N_total)]]
+Nfast_end <- N_fast[[nlyr(N_fast)]]
+
+cell_area <- cellSize(Ntot_end, unit = "m")
+
+total_N_aw <- global(Ntot_end * cell_area, "sum", na.rm = TRUE)
+fast_N_aw  <- global(Nfast_end * cell_area, "sum", na.rm = TRUE)
+total_N_pg<- total_N_aw * (10^(-12))
+fast_N_pg<- fast_N_aw * (10^(-12))
+percent_mineralised_arctic_aw <- (fast_N_aw / total_N_aw) * 100
+
+#8.29 (+/- 7)% for 5.85
+#
+#5% for 3.70
+# 4.4% for 2.45
+#4.39%
+

@@ -1,0 +1,5 @@
+"quantity","text"
+"hist_change_1850_1900_to_1995_2014_m","0.20 [0.12, 0.28] m"
+"hist_rate_cm_per_decade","1.6 [1.0, 2.2] cm per decade"
+"present_day_zstar_1995_2014_m","0.69 [0.64, 0.73] m"
+"bias_model_minus_ESA_2000_2020_m","0.72 [0.37, 1.15] m"

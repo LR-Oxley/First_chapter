@@ -1,0 +1,27 @@
+{
+    "id": "7F724EC2",
+    "path": "~/slurm_try/fertilisation_calculation.R",
+    "project_path": "fertilisation_calculation.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1767362352808.0,
+    "source_on_save": false,
+    "relative_order": 9,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "187,31",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1767865106,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1767865106717,
+    "read_only": false,
+    "read_only_alternatives": []
+}

@@ -1,0 +1,387 @@
+### calculating bioavailable N for tundra, taiga and mean arctic separately; 
+
+#differentiate between Tundra and taiga
+library(terra)
+library(here)
+tundra_thawed<-rast("ubelix_N_thawed_nloss/thawed_wN_loss/2m_lim/tundra_bioavailable_thawed_fast_mean_ssp126.tif")
+#plot(tundra_thawed)
+# Single operation approach
+cell_areas_all_years <- tundra_thawed * cellSize(tundra_thawed[[1]], unit = "m")
+# Compute weighted thawed nitrogen for each year
+weighted_thawed_all_years_fast <- tundra_thawed * cell_areas_all_years
+
+# Compute wetlands weighted thawed nitrogen (sum over all cells)
+wetlands_weighted_thawed_tundra <- global(weighted_thawed_all_years_fast, "sum", na.rm = TRUE)
+
+# Compute wetlands area for each year
+tundra_area_all_years <- global(cell_areas_all_years, "sum", na.rm = TRUE)
+
+# Compute the final weighted average thawed nitrogen (kg N / m²)
+weighted_mean_thawed_tundra <- wetlands_weighted_thawed_tundra / tundra_area_all_years
+
+# 3️⃣ Compute weighted mean of squares
+weighted_sum_sq <- global((tundra_thawed^2) * cell_areas_all_years, "sum", na.rm = TRUE)
+weighted_mean_sq <- weighted_sum_sq / tundra_area_all_years
+
+# 4️⃣ Compute variance and standard deviation
+weighted_variance <- weighted_mean_sq - (weighted_mean_thawed_tundra^2)
+weighted_sd <- sqrt(weighted_variance)
+
+# 5️⃣ Combine results into a tidy dataframe
+weighted_stats_tundra <- data.frame(
+  Year = names(tundra_thawed),
+  Mean = weighted_mean_thawed_tundra$sum,
+  SD = weighted_sd$sum
+)
+
+# Optional: print result
+print(weighted_stats_tundra)
+
+ssp_126<-weighted_stats_tundra[2:3]
+# repeat for each ssp scenario
+thawed_n_tundra<-cbind(ssp_126,ssp_245,ssp_370,ssp_585)
+
+# First, let's name the columns properly (optional but recommended)
+colnames(thawed_n_tundra) <- c("mean_SSP126","std_SSP126","mean_SSP245", "std_SSP245","mean_SSP370", "std_SSP370","mean_SSP585", "std_SSP585")
+#for each SSP scenario
+
+bioavailable_Tundra_mean <- thawed_n_tundra[grep("^mean_", names(thawed_n_tundra))]
+bioavailable_Tundra_std <- thawed_n_tundra[grep("^std_", names(thawed_n_tundra))]
+bioavailable_Tundra_upper<-bioavailable_Tundra_mean+bioavailable_Tundra_std
+bioavailable_Tundra_lower<-bioavailable_Tundra_mean-bioavailable_Tundra_std
+bioavailable_Tundra<-cbind(bioavailable_Tundra_mean, bioavailable_Tundra_upper, bioavailable_Tundra_lower)
+colnames(bioavailable_Tundra)<-c("mean_SSP126", "mean_SSP245", "mean_SSP370", "mean_SSP585", "upper_SSP126", "upper_SSP245", "upper_SSP370", "upper_SSP585", "lower_SSP126", "lower_SSP245", "lower_SSP370", "lower_SSP585")
+
+agb_Tundra_mean_yr<-bioavailable_Tundra*2.79
+bgb_Tundra_mean_yr<-bioavailable_Tundra*2.29
+
+total_biomass_Tundra_mean<-(agb_Tundra_mean_yr+bgb_Tundra_mean_yr)
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+total_biomass_Tundra_mean$Year <- c(1850: 2099)
+# Pivot longer cleanly, keeping Type and SSP distinct
+biomass_long <- total_biomass_Tundra_mean %>%
+  pivot_longer(
+    cols = -Year,
+    names_to = c("Type", "SSP"),
+    names_pattern = "(mean|upper|lower)_SSP(\\d+)",
+    values_to = "Value"
+  ) %>%
+  pivot_wider(
+    names_from = Type,
+    values_from = Value
+  )
+
+ggplot(biomass_long, aes(x = Year, y = mean, color = SSP, fill = SSP)) +
+  geom_line(size = 1.2) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2, color = NA) +
+  labs(
+    title = "Tundra Biomass Across SSP Scenarios",
+    y = "Total Biomass (kg/m² or Tg C)",
+    x = "Year"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    legend.position = "top",
+    panel.grid.minor = element_blank()
+  )
+
+write.csv(biomass_long, "Tundra_biomass_increase_yr.csv")
+
+
+
+
+
+## to calculate increase between two time periods:
+# Calculate means for each period
+print(thawed_n_tundra)
+thawed_n_tundra$Year<-c(1850:2099)
+results <- list(
+  period_1880_1900 = colMeans(thawed_n_tundra[thawed_n_tundra$Year %in% 1880:1900, 1:8]),
+  period_2000_2020 = colMeans(thawed_n_tundra[thawed_n_tundra$Year %in% 2000:2020, 1:8]),
+  period_2080_2100 = colMeans(thawed_n_tundra[thawed_n_tundra$Year %in% 2080:2099, 1:8])
+)
+
+# Print the results
+results
+
+# Calculate mean values for each period and SSP
+mean_2000_2020 <- colMeans(thawed_n_tundra[thawed_n_tundra$Year %in% 2000:2020, 1:8])
+mean_2080_2100 <- colMeans(thawed_n_tundra[thawed_n_tundra$Year %in% 2080:2099, 1:8])
+
+# Calculate the difference (additional Nin soil due to permafrost thawing (difference 2080-2100 to 1990-2010)):
+# this is in kg / m2
+additional_N <- mean_2080_2100 - mean_2000_2020
+
+# in g/ m2: 
+add_N_gm2<-additional_N*1000
+
+
+n_bioavailable_Tundra<-add_N_gm2
+write.csv(n_bioavailable_Tundra, "n_bioavailable_Tundra.csv")
+
+## -------------------------------------------------------------------------------- ##
+## the same for taiga: 
+
+library(terra)
+library(here)
+taiga_thawed<-rast("ubelix_N_thawed_nloss/thawed_wN_loss/2m_lim/thawed_taiga_fast_nloss_mean_ssp585.tif")
+plot(taiga_thawed[[2]])
+# Single operation approach
+cell_areas_all_years <- taiga_thawed * cellSize(taiga_thawed[[1]], unit = "m")
+# Compute weighted thawed nitrogen for each year
+weighted_thawed_all_years_fast <- taiga_thawed * cell_areas_all_years
+
+# Compute wetlands weighted thawed nitrogen (sum over all cells)
+wetlands_weighted_thawed_taiga <- global(weighted_thawed_all_years_fast, "sum", na.rm = TRUE)
+
+# Compute wetlands area for each year
+taiga_area_all_years <- global(cell_areas_all_years, "sum", na.rm = TRUE)
+
+# Compute the final weighted average thawed nitrogen (kg N / m²)
+weighted_mean_thawed_taiga <- wetlands_weighted_thawed_taiga / taiga_area_all_years
+
+# 3️⃣ Compute weighted mean of squares
+weighted_sum_sq <- global((taiga_thawed^2) * cell_areas_all_years, "sum", na.rm = TRUE)
+weighted_mean_sq <- weighted_sum_sq / taiga_area_all_years
+
+# 4️⃣ Compute variance and standard deviation
+weighted_variance <- weighted_mean_sq - (weighted_mean_thawed_taiga^2)
+weighted_sd <- sqrt(weighted_variance)
+
+# 5️⃣ Combine results into a tidy dataframe
+weighted_stats_taiga <- data.frame(
+  Year = names(taiga_thawed),
+  Mean = weighted_mean_thawed_taiga$sum,
+  SD = weighted_sd$sum
+)
+
+# Optional: print result
+print(weighted_stats_taiga)
+
+ssp_585<-weighted_stats_taiga[2:3]
+# repeat for each ssp scenario
+thawed_n_taiga<-cbind(ssp_126,ssp_245,ssp_370,ssp_585)
+
+# First, let's name the columns properly (optional but recommended)
+colnames(thawed_n_taiga) <- c("mean_SSP126","std_SSP126","mean_SSP245", "std_SSP245","mean_SSP370", "std_SSP370","mean_SSP585", "std_SSP585")
+#for each SSP scenario
+
+bioavailable_taiga_mean <- thawed_n_taiga[grep("^mean_", names(thawed_n_taiga))]
+bioavailable_taiga_std <- thawed_n_taiga[grep("^std_", names(thawed_n_taiga))]
+bioavailable_taiga_upper<-bioavailable_taiga_mean+bioavailable_taiga_std
+bioavailable_taiga_lower<-bioavailable_taiga_mean-bioavailable_taiga_std
+bioavailable_taiga<-cbind(bioavailable_taiga_mean, bioavailable_taiga_upper, bioavailable_taiga_lower)
+colnames(bioavailable_taiga)<-c("mean_SSP126", "mean_SSP245", "mean_SSP370", "mean_SSP585", "upper_SSP126", "upper_SSP245", "upper_SSP370", "upper_SSP585", "lower_SSP126", "lower_SSP245", "lower_SSP370", "lower_SSP585")
+
+agb_taiga_mean_yr<-bioavailable_taiga*14.1
+bgb_taiga_mean_yr<-agb_taiga_mean_yr*0.2
+
+total_biomass_taiga_mean<-(agb_taiga_mean_yr+bgb_taiga_mean_yr)
+
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+total_biomass_taiga_mean$Year <- c(1850: 2099)
+# Pivot longer cleanly, keeping Type and SSP distinct
+biomass_long <- total_biomass_taiga_mean %>%
+  pivot_longer(
+    cols = -Year,
+    names_to = c("Type", "SSP"),
+    names_pattern = "(mean|upper|lower)_SSP(\\d+)",
+    values_to = "Value"
+  ) %>%
+  pivot_wider(
+    names_from = Type,
+    values_from = Value
+  )
+
+ggplot(biomass_long, aes(x = Year, y = mean, color = SSP, fill = SSP)) +
+  geom_line(size = 1.2) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2, color = NA) +
+  labs(
+    title = "taiga Biomass Across SSP Scenarios",
+    y = "Total Biomass (kg/m² or Tg C)",
+    x = "Year"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    legend.position = "top",
+    panel.grid.minor = element_blank()
+  )
+
+write.csv(biomass_long, "taiga_biomass_increase_yr.csv")
+
+
+
+
+
+## to calculate increase between two time periods:
+# Calculate means for each period
+print(thawed_n_taiga)
+thawed_n_taiga$Year<-c(1850:2099)
+results <- list(
+  period_1880_1900 = colMeans(thawed_n_taiga[thawed_n_taiga$Year %in% 1880:1900, 1:8]),
+  period_2000_2020 = colMeans(thawed_n_taiga[thawed_n_taiga$Year %in% 2000:2020, 1:8]),
+  period_2080_2100 = colMeans(thawed_n_taiga[thawed_n_taiga$Year %in% 2080:2099, 1:8])
+)
+
+# Print the results
+results
+
+# Calculate mean values for each period and SSP
+mean_2000_2020 <- colMeans(thawed_n_taiga[thawed_n_taiga$Year %in% 2000:2020, 1:8])
+mean_2080_2100 <- colMeans(thawed_n_taiga[thawed_n_taiga$Year %in% 2080:2099, 1:8])
+
+# Calculate the difference (additional Nin soil due to permafrost thawing (difference 2080-2100 to 1990-2010)):
+# this is in kg / m2
+additional_N <- mean_2080_2100 - mean_2000_2020
+
+# in g/ m2: 
+add_N_gm2<-additional_N*1000
+
+
+n_bioavailable_taiga<-add_N_gm2
+write.csv(n_bioavailable_taiga, "n_bioavailable_taiga.csv")
+
+## -------------------------------------------------------------------------------- ##
+
+#differentiate between Tundra and taiga
+library(terra)
+library(here)
+library(terra)
+library(ggplot2)
+library(dplyr)
+library(RColorBrewer)
+library(sf)
+library(viridis)
+install.packages("rnaturalearth")
+install.packages("rnaturalearthdata")
+install.packages("ggspatial")
+library(rnaturalearth)
+library(raster)
+library(rnaturalearthdata)
+library(ggspatial)
+
+tundra_thawed<-rast("ubelix_N_thawed_nloss/thawed_wN_loss/2m_lim/tundra_bioavailable_thawed_fast_mean_ssp126.tif")
+taiga_thawed<-rast("ubelix_N_thawed_nloss/thawed_wN_loss/2m_lim/thawed_taiga_fast_nloss_mean_ssp126_no_lim.tif")
+#plot(tundra_thawed)
+tundra_thawed_g_m2<-tundra_thawed*1000
+taiga_thawed<-taiga_thawed*1000
+# r_tundra = biomass per g N (e.g. g biomass per g N), ag = aboveground, bg = belowground
+# r_taiga = biomass per g N (e.g. g biomass per g N)
+
+r_tundra_ag <- 2.66
+r_tundra_ag_std<- 2.21
+r_tundra_bg <- 2.29  
+r_tundra_bg_std <- 4.41  
+r_taiga_ag <- 14.1
+r_taiga_ag_std <- 12
+r_taiga_bg <- r_taiga_ag*0.2  
+r_taiga_bg_std <- r_taiga_bg*0.2 
+present_idx <- which(years %in% 2000:2019)  # or whichever layer index
+future_idx  <- which(years %in% 2080:2099)
+
+# compute delta raster (future - present)
+delta_tundra <- subset(tundra_thawed_g_m2, future_idx) - subset(tundra_thawed_g_m2, present_idx)
+delta_taiga <- subset(taiga_thawed, future_idx) - subset(taiga_thawed, present_idx)
+plot(delta_taiga[[2]])
+# biomass increase raster
+biomass_inc_tundra_ag_mean <- delta_tundra * r_tundra_ag 
+biomass_inc_tundra_ag_std <- delta_tundra * r_tundra_ag_std
+biomass_inc_tundra_bg_mean <- delta_tundra * r_tundra_bg
+biomass_inc_tundra_bg_std <- delta_tundra * r_tundra_bg_std
+
+biomass_inc_taiga_ag_mean <- delta_taiga * r_taiga_ag 
+biomass_inc_taiga_ag_std <- delta_taiga * r_taiga_ag_std
+biomass_inc_taiga_bg_mean <- delta_taiga * r_taiga_bg
+biomass_inc_taiga_bg_std <- delta_taiga * r_taiga_bg_std
+
+biomass_incr_tundra_total_mean<-merge(biomass_inc_tundra_ag_mean, biomass_inc_tundra_bg_mean)
+biomass_incr_tundra_total_std<-merge(biomass_inc_tundra_ag_std, biomass_inc_tundra_bg_std)
+plot(biomass_incr_tundra_total_mean[[20]])
+
+biomass_incr_taiga_total_mean<-merge(biomass_inc_taiga_ag_mean, biomass_inc_taiga_bg_mean)
+biomass_incr_taiga_total_mean<-merge(biomass_inc_taiga_ag_std, biomass_inc_taiga_bg_std)
+
+# Subset for each time slice
+thawedN_1880_1900 <- tundra_thawed_g_m2[[which(years %in% 1880:1900)]]
+thawedN_2000_2020 <- tundra_thawed_g_m2[[which(years %in% 2000:2019)]]
+thawedN_2080_2100 <- tundra_thawed_g_m2[[which(years %in% 2080:2099)]]
+
+plot(thawedN_2080_2100[[2]])
+
+bi
+
+
+# Compute cell areas for each year
+cell_areas_all_years <- rast(lapply(1:nlyr(thawedN_2000_2020), function(i) {
+  cellSize(thawedN_2000_2020[[i]], mask = TRUE, unit = "m")
+}))
+plot(cell_areas_all_years[[20]])
+# Compute weighted thawed nitrogen for each year
+weighted_thawed_all_years <- thawedN_2000_2020 * cell_areas_all_years
+plot(weighted_thawed_all_years[[20]])
+# Compute total weighted thawed nitrogen (sum over all cells)
+total_weighted_thawed <- global(weighted_thawed_all_years, "sum", na.rm = TRUE)
+total_thawed_Pg <- total_weighted_thawed / 1e12
+mean(total_thawed_Pg$sum)
+
+# increase in soil N due to permafrost thaw: 
+thawedN_increase<-thawedN_2080_2100-thawedN_2000_2020
+# Compute mean across years
+mean_1880_1900 <- mean(thawedN_1880_1900, na.rm = TRUE)
+mean_2000_2020 <- mean(thawedN_2000_2020, na.rm = TRUE)
+mean_2080_2100 <- mean(thawedN_2080_2100, na.rm = TRUE)
+
+
+df_plot <- function(r, period) {
+  df <- as.data.frame(r, xy = TRUE)
+  names(df)[3] <- "thawed_N"
+  df$Period <- period
+  return(df)
+}
+
+
+df_1880 <- df_plot(mean_1880_1900, "1880–1900")
+df_2000 <- df_plot(mean_2000_2020, "2000–2020")
+df_2080 <- df_plot(mean_2080_2100, "2080–2100")
+
+# Step 1: Filter the data to include only the Arctic region
+arctic_df <- subset(df_2000)
+
+# Step 2: Convert the filtered data to an sf object
+arctic_sf <- st_as_sf(arctic_df, coords = c("x", "y"), crs = 4326)  # WGS84
+
+# Step 3: Define the LAEA projection centered on the North Pole
+laea_crs <- "+proj=laea +lat_0=90 +lon_0=30 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+
+# Step 4: Reproject the data into the LAEA projection
+arctic_sf_laea <- st_transform(arctic_sf, crs = laea_crs)
+bbox <- st_bbox(arctic_sf_laea)
+print(bbox)
+# Define custom limits for the plot
+xlim <- c(-4500000, 4500000)  # Adjust these values based on your data
+ylim <- c(-4500000, 4500000)  # Adjust these values based on your data
+coastlines <- ne_coastline(scale = "medium", returnclass = "sf")
+
+# Step 5: Reproject the coastlines to match the LAEA projection
+coastlines_laea <- st_transform(coastlines, crs = laea_crs)
+arctic_sf_laea <- arctic_sf_laea[!is.na(arctic_sf_laea$thawed_N), ]
+# Step 6: Create the plot with the LAEA projection
+ggplot() +
+  geom_sf(data = arctic_sf_laea, aes(color = thawed_N), size = 0.2) +
+  scale_color_viridis_c(
+    name = "Soil N (kg N / m2)",
+    limits = c(0, 100)  # Show only min and max
+  )+
+  geom_sf(data = coastlines_laea, color = "black", size = 0.5) +  
+  coord_sf(crs = laea_crs, xlim = xlim, ylim = ylim) +  
+  theme_minimal() +
+  theme(legend.position = "right") +  # Remove legend
+  labs(
+    x = "Longitude", y = "Latitude",
+    title="Estimated present day pan-Arctic nitrogen storage (kg / m2)"
+  )

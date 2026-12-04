@@ -1,0 +1,4 @@
+# LC
+
+LC<-rast("MCD12C1.A2022001.061.Majority_Land_Cover_Type_1_perma_esa_0d25.nc")
+plot(LC)

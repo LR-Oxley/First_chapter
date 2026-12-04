@@ -1,0 +1,49 @@
+panel,Variable,group,value,item,sd,lo,hi,kind,err_lo,err_hi,fill_key,name,label,label_x,block,group_order,item_order,row,n_rows,y
+Future,Total inorg. due to permafrost thaw,SSP5-8.5,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP5-8.5,SSP5-8.5,1.00,1,1,2,1,1,13,13.2
+Future,Total inorg. due to permafrost thaw,SSP5-8.5,1.1229931547777732,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.12,1.1229931547777732,1,2,2,2,13,12
+Future,Total inorg. due to permafrost thaw,SSP5-8.5,0.942124534394872,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.94,0.942124534394872,1,2,3,3,13,11
+Future,Total inorg. due to permafrost thaw,SSP5-8.5,2.231249728953419,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,2.23,2.231249728953419,1,2,4,4,13,10
+Future,Total inorg. due to permafrost thaw,SSP3-7.0,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP3-7.0,SSP3-7.0,1.00,1,1,3,1,5.5,13,8.7
+Future,Total inorg. due to permafrost thaw,SSP3-7.0,1.2039627361614622,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.20,1.2039627361614622,1,3,2,6.5,13,7.5
+Future,Total inorg. due to permafrost thaw,SSP3-7.0,0.8891368148849785,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.89,0.8891368148849785,1,3,3,7.5,13,6.5
+Future,Total inorg. due to permafrost thaw,SSP3-7.0,2.3699690512462546,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,2.37,2.3699690512462546,1,3,4,8.5,13,5.5
+Future,Total inorg. due to permafrost thaw,SSP1-2.6,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP1-2.6,SSP1-2.6,1.00,1,1,4,1,10,13,4.2
+Future,Total inorg. due to permafrost thaw,SSP1-2.6,1.6240332664421873,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.62,1.6240332664421873,1,4,2,11,13,3
+Future,Total inorg. due to permafrost thaw,SSP1-2.6,0.6078804204694463,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.61,0.6078804204694463,1,4,3,12,13,2
+Future,Total inorg. due to permafrost thaw,SSP1-2.6,3.139273803337978,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,3.14,3.139273803337978,1,4,4,13,13,1
+Future,N Fixation,SSP5-8.5,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP5-8.5,SSP5-8.5,1.00,1,2,2,1,1,13,27.4
+Future,N Fixation,SSP5-8.5,1.5373217648761395,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.54,1.5373217648761395,2,2,2,2,13,26.2
+Future,N Fixation,SSP5-8.5,0.7283061090595785,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.73,0.7283061090595785,2,2,3,3,13,25.2
+Future,N Fixation,SSP5-8.5,1.2455860798065475,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.25,1.2455860798065475,2,2,4,4,13,24.2
+Future,N Fixation,SSP3-7.0,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP3-7.0,SSP3-7.0,1.00,1,2,3,1,5.5,13,22.9
+Future,N Fixation,SSP3-7.0,1.6144725152211545,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.61,1.6144725152211545,2,3,2,6.5,13,21.7
+Future,N Fixation,SSP3-7.0,0.6720203689835444,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.67,0.6720203689835444,2,3,3,7.5,13,20.7
+Future,N Fixation,SSP3-7.0,1.5008166725790184,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.50,1.5008166725790184,2,3,4,8.5,13,19.7
+Future,N Fixation,SSP1-2.6,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP1-2.6,SSP1-2.6,1.00,1,2,4,1,10,13,18.4
+Future,N Fixation,SSP1-2.6,1.5985541186839745,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.60,1.5985541186839745,2,4,2,11,13,17.2
+Future,N Fixation,SSP1-2.6,0.6944445473267106,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.69,0.6944445473267106,2,4,3,12,13,16.2
+Future,N Fixation,SSP1-2.6,1.223222962699999,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.22,1.223222962699999,2,4,4,13,13,15.2
+Future,N Deposition,SSP5-8.5,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP5-8.5,SSP5-8.5,1.00,1,3,2,1,1,13,41.6
+Future,N Deposition,SSP5-8.5,1.5712779304987288,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.57,1.5712779304987288,3,2,2,2,13,40.4
+Future,N Deposition,SSP5-8.5,0.6965767988960417,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.70,0.6965767988960417,3,2,3,3,13,39.4
+Future,N Deposition,SSP5-8.5,1.2535704756642898,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.25,1.2535704756642898,3,2,4,4,13,38.4
+Future,N Deposition,SSP3-7.0,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP3-7.0,SSP3-7.0,1.00,1,3,3,1,5.5,13,37.1
+Future,N Deposition,SSP3-7.0,1.6412303242087036,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.64,1.6412303242087036,3,3,2,6.5,13,35.9
+Future,N Deposition,SSP3-7.0,0.6624189648323753,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.66,0.6624189648323753,3,3,3,7.5,13,34.9
+Future,N Deposition,SSP3-7.0,1.1968098087080674,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.20,1.1968098087080674,3,3,4,8.5,13,33.9
+Future,N Deposition,SSP1-2.6,1,Pan-Arctic,NA,NA,NA,total,NA,NA,SSP1-2.6,SSP1-2.6,1.00,1,3,4,1,10,13,32.6
+Future,N Deposition,SSP1-2.6,1.5928901578521404,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.59,1.5928901578521404,3,4,2,11,13,31.4
+Future,N Deposition,SSP1-2.6,0.6766874504013726,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.68,0.6766874504013726,3,4,3,12,13,30.4
+Future,N Deposition,SSP1-2.6,1.4381290976183205,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.44,1.4381290976183205,3,4,4,13,13,29.4
+Present day,Total inorg. due to permafrost thaw,Present day,1,Pan-Arctic,NA,NA,NA,total,NA,NA,Present day,Pan-Arctic,1.00,1,1,1,1,1,4,4.2
+Present day,Total inorg. due to permafrost thaw,Present day,1.7761453347563931,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.78,1.7761453347563931,1,1,2,2,4,3
+Present day,Total inorg. due to permafrost thaw,Present day,0.5970594693508968,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.60,0.5970594693508968,1,1,3,3,4,2
+Present day,Total inorg. due to permafrost thaw,Present day,0.9714762272374687,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,0.97,0.9714762272374687,1,1,4,4,4,1
+Present day,N Fixation,Present day,1,Pan-Arctic,NA,NA,NA,total,NA,NA,Present day,Pan-Arctic,1.00,1,2,1,1,1,4,9.399999999999999
+Present day,N Fixation,Present day,1.628449288798803,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.63,1.628449288798803,2,1,2,2,4,8.2
+Present day,N Fixation,Present day,0.6797520430439494,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.68,0.6797520430439494,2,1,3,3,4,7.2
+Present day,N Fixation,Present day,1.1148916404149554,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.11,1.1148916404149554,2,1,4,4,4,6.2
+Present day,N Deposition,Present day,1,Pan-Arctic,NA,NA,NA,total,NA,NA,Present day,Pan-Arctic,1.00,1,3,1,1,1,4,14.6
+Present day,N Deposition,Present day,1.6231473741028306,Taiga,NA,NA,NA,biome,NA,NA,Taiga,Taiga,1.62,1.6231473741028306,3,1,2,2,4,13.4
+Present day,N Deposition,Present day,0.6651134048688455,Tundra,NA,NA,NA,biome,NA,NA,Tundra,Tundra,0.67,0.6651134048688455,3,1,3,3,4,12.4
+Present day,N Deposition,Present day,1.3393454796335549,Wetlands,NA,NA,NA,biome,NA,NA,Wetlands,Wetlands,1.34,1.3393454796335549,3,1,4,4,4,11.4

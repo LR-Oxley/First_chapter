@@ -1,0 +1,27 @@
+{
+    "id": "27C3EBB0",
+    "path": "~/slurm_try/temp_dependent_n2o.R",
+    "project_path": "temp_dependent_n2o.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1769101322945.0,
+    "source_on_save": false,
+    "relative_order": 12,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "168,63",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1769103004,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1769103004172,
+    "read_only": false,
+    "read_only_alternatives": []
+}

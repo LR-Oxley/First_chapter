@@ -1,271 +1,231 @@
-
-# ============================================================
-# Total active-layer N stock:
-#   1) Present day, CMIP6 (2000-2020 mean, NOT bias-corrected)
-#   2) Present day, ESA observational reference (for comparison)
-#   3) Present day, CMIP6 bias-corrected against ESA
-#   4) Hypothetical: ALD = 3 m everywhere (also the profile's
-#      calibration depth -- a useful internal sanity check)
-#   5) Hypothetical: ALD = 5 m everywhere
+# ==============================================================================
+# N_thaw_check.R
 #
-# thawed N (state) = f(ALD, TN_profile)
-# ============================================================
+# Check of the N in the active layer, N_AL (Methods, section 2.2), for the
+# present day (1995-2014) and for fixed depths. N_AL is computed with the same
+# N profiles and formulas as N_thaw_models.R:
+#
+#   1. z* of each CMIP6 model, 1995-2014 mean, NOT bias-corrected
+#   2. z* of each CMIP6 model, 1995-2014 mean, bias-corrected (the z* used in
+#      the thaw and mineralisation runs, written by ALD_models_plot.R)
+#   3. z* observed by ESA Permafrost_cci (2000-2020, the only period with observations)
+#   4. z* = 3 m everywhere: depth to which the profile is scaled, so N_AL must
+#      equal the soil N stock N_org (0-3 m) / (1 - f_inorg)
+#   5. z* = 5 m everywhere: maximum depth of the model (N5)
+#
+# Expected: 2 is close to 3, but not equal: the bias correction matches the
+# 2000-2020 mean of z* to ESA, while N_AL here is for 1995-2014 (and z* is limited
+# to 0-5 m). 4 reproduces the soil N stock.
+#
+# Usage:
+#   Rscript N_thaw_check.R [ssp]      ssp = 126, 245, 370, 585 (default 585)
+#   (1995-2014 is historical, so the result is nearly the same for every SSP;
+#    the SSP only sets which models are included and their bias correction)
+#
+# Input:
+#   input_data/ALD_<ssp>/<model>_regrid_filled.nc       gap-filled model z* (m)
+#   output_data_final/ALD_corr_<ssp>_60N_<model>.nc    bias-corrected z* (m), from ALD_models_plot.R
+#   input_data/ESA_ALD_files/ESA_ALD_present_day.nc     ESA CCI z* (m; layer 1 = mean)
+#   input_data/TN_30deg_corr.nc                         soil organic N stock N_org, 0-3 m (kg N m-2)
+#   input_data/LC_60deg.nc                              MODIS land-cover classes (IGBP)
+#
+# Output (N_thaw_check/):
+#   N_AL_check_per_model_<ssp>.csv    N_AL (Pg N) per model and case
+#   N_AL_check_summary_<ssp>.csv      multi-model mean [min, max]
+#
+# Run order of the workflow:
+#   ALD_models_plot.R -> N_thaw_models.R -> (this check) -> 4D_min_models.R -> analysis scripts
+# ==============================================================================
 
 library(terra)
+source("R_scripts/config.R")
 
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # 1. Settings
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
 
+args <- commandArgs(trailingOnly = TRUE)
+ssp  <- if (length(args) >= 1) args[1] else "585"
+
+models <- if (ssp %in% c("370", "585")) c("Nor", "MRI", "MIROC6", "FGOALS", "E3SM") else
+  c("Nor", "MRI", "MIROC6", "FGOALS")
+model_labels <- c(Nor = "NorESM2-LM", MRI = "MRI-ESM2-0", MIROC6 = "MIROC6",
+                  FGOALS = "FGOALS-f3-L", E3SM = "E3SM-1-0")
+
+z_star_raw_path  <- function(m) file.path(paste0("input_data/ALD_", ssp), paste0(m, "_regrid_filled.nc"))
+z_star_corr_path <- function(m) file.path(thaw_data_dir, paste0("ALD_corr_", ssp, "_60N_", m, ".nc"))
+esa_path         <- "input_data/ESA_ALD_files/ESA_ALD_present_day.nc"
+
+present_period <- c(1995, 2014)          # present day, as in the other scripts (last 20 years of the historical run)
+first_year     <- 1850
+
+out_dir <- "N_thaw_check"
+dir.create(out_dir, showWarnings = FALSE)
+
+# Soil organic N stock N_org (0-3 m, kg N m-2) and land cover (60-90 N)
 common_extent <- ext(-179.95, 179.95, 60, 90)
-f_inorg <- 0.01
+N_org      <- crop(rast("input_data/TN_30deg_corr.nc", lyr = 1), common_extent)
+land_cover <- crop(rast("input_data/LC_60deg.nc"), common_extent)
 
+
+# ------------------------------------------------------------------------------
+# 2. Land-cover classes and N profile parameters (as in N_thaw_models.R)
+# ------------------------------------------------------------------------------
+
+taiga_classes    <- c(1, 2, 3, 4, 5, 8, 9)
+tundra_classes   <- c(6, 7, 10, 12, 14)
+wetlands_classes <- 11
+barren_classes   <- c(13, 15, 16)
+
+# n_org,conc(i, z) = a_i + b_i * exp(-k_i * z); wetlands uniform with depth
 params <- list(
-  taiga  = c(a = 0.007, b = 0.097, k = 2.7),
-  tundra = c(a = 0.01,  b = 0.017, k = 1.9),
+  taiga  = c(a = 0.007, b = 0.097,  k = 2.7),
+  tundra = c(a = 0.01,  b = 0.017,  k = 1.9),
   barren = c(a = 0,     b = 0.0161, k = 1.6)
 )
 
-
-# ------------------------------------------------------------
-# 2. Load rasters
-# ------------------------------------------------------------
-
-ALD_raw <- rast("60N/mean_ALD_ssp585_60deg.nc")
-#ALD_raw <- rast("mean_ssp585_corr_new.nc") old values
-ALD_raw <- crop(ALD_raw, common_extent)
-plot(ALD_raw[[2]])
-n_layers <- nlyr(ALD_raw)
-years <- seq(1850, by = 1, length.out = n_layers)
-present_idx <- which(years >= 2000 & years <= 2020)
-
-N_data <- rast("TN_30deg_corr.nc", lyr = 1)
-N_data <- crop(N_data, common_extent)
-
-LC <- rast("LC_remapnn_corr.nc")
-LC <- crop(LC, common_extent)
+f_inorg <- 0.01
 
 
-# ------------------------------------------------------------
-# 3. Present-day ALD, two sources, NO bias correction
-# ------------------------------------------------------------
-# Source 1: CMIP6 model climatology, 2000-2020 mean, as-is
-ALD_present_cmip6 <- mean(ALD_raw[[present_idx]], na.rm = TRUE)
+# ------------------------------------------------------------------------------
+# 3. Functions (as in N_thaw_models.R)
+# ------------------------------------------------------------------------------
 
-# Source 2: ESA observational reference (independent of the model)
-ALD_present_esa <- rast("ESA_ALD/ESA_ALD_present_day.nc", lyr = 1)   # lyr 1 = mean, lyr 2 = std
-ALD_present_esa <- crop(ALD_present_esa, common_extent)
-
-# Source 3: CMIP6, bias-corrected against the ESA reference
-# (shift the FULL model time series by a constant offset, calibrated so
-# the model's own 2000-2020 mean matches the ESA present-day value, then
-# take the present-day mean of that corrected series)
-#
-# NOTE: because the correction is calibrated using the present-day period
-# itself, ALD_present_cmip6_corr's PRESENT-DAY MEAN would be mathematically
-# forced to exactly equal ALD_present_esa if it weren't for the negative-value
-# clipping applied per-year (ALD_raw_corr[ALD_raw_corr < 0] <- 0) BEFORE
-# averaging -- any individual year within 2000-2020 that the correction would
-# push below zero gets floored first, which nudges the resulting mean slightly
-# above the pure algebraic ESA match. Expect this row's present-day total to
-# come out very close to, but not perfectly identical to, Source 2 (ESA).
-# It only becomes a genuinely different estimate at OTHER time periods (e.g.
-# future decades), where the additive bias correction carries real information.
-if (!compareGeom(ALD_present_esa, ALD_present_cmip6, stopOnError = FALSE)) {
-  ALD_present_esa_for_bias <- resample(ALD_present_esa, ALD_present_cmip6, method = "bilinear")
-} else {
-  ALD_present_esa_for_bias <- ALD_present_esa
+# Scaling factor of the profile, so that N_org = integral from 0 to 3 m of n_org,conc(i, z) dz
+profile_scale <- function(N_org, a, b, k) {
+  integral_0_3m <- 3 * a + (b / k) * (1 - exp(-3 * k))
+  N_org / integral_0_3m
 }
 
-bias <- ALD_present_cmip6 - ALD_present_esa_for_bias
-
-ALD_raw_corr <- ALD_raw - bias
-ALD_raw_corr[ALD_raw_corr < 0] <- 0
-
-ALD_present_cmip6_corr <- mean(ALD_raw_corr[[present_idx]], na.rm = TRUE)
-
-
-# ------------------------------------------------------------
-# 4. Align grids (resample onto N_data's grid, don't just force
-#    extent metadata -- ext<- alone does not reproject/regrid)
-# ------------------------------------------------------------
-
-if (!compareGeom(LC, N_data, stopOnError = FALSE)) {
-  LC <- resample(LC, N_data, method = "near")
+# Total N above z*:  N_AL = 1 / (1 - f_inorg) * integral from 0 to z* of n_org,conc(i, z) dz
+N_active_layer <- function(z_star, scale_i, a, b, k, f_inorg) {
+  integral_0_zstar <- a * z_star + (b / k) * (1 - exp(-k * z_star))
+  N_org_AL <- ifel(scale_i == 0, NA, scale_i * integral_0_zstar)
+  N_org_AL / (1 - f_inorg)
 }
 
-if (!compareGeom(ALD_present_cmip6, N_data, stopOnError = FALSE)) {
-  ALD_present_cmip6 <- resample(ALD_present_cmip6, N_data, method = "bilinear")
+N_active_layer_wetlands <- function(z_star, n_org_conc, f_inorg) {
+  N_org_AL <- ifel(n_org_conc == 0, NA, n_org_conc * z_star)
+  N_org_AL / (1 - f_inorg)
 }
 
-if (!compareGeom(ALD_present_esa, N_data, stopOnError = FALSE)) {
-  ALD_present_esa <- resample(ALD_present_esa, N_data, method = "bilinear")
+# Years of the raster layers (Date, years, or consecutive years from 1850 if no time is stored)
+layer_years <- function(r) {
+  tt  <- time(r)
+  yrs <- if (inherits(tt, "Date") || inherits(tt, "POSIXt")) as.integer(format(tt, "%Y")) else as.integer(tt)
+  if (length(yrs) != nlyr(r) || any(is.na(yrs))) yrs <- first_year + seq_len(nlyr(r)) - 1
+  yrs
 }
 
-if (!compareGeom(ALD_present_cmip6_corr, N_data, stopOnError = FALSE)) {
-  ALD_present_cmip6_corr <- resample(ALD_present_cmip6_corr, N_data, method = "bilinear")
+# Mean z* over the present-day period, on the N_org grid
+present_mean <- function(path) {
+  z  <- crop(rast(path), common_extent)
+  yr <- layer_years(z)
+  z  <- mean(z[[which(yr >= present_period[1] & yr <= present_period[2])]], na.rm = TRUE)
+  if (!compareGeom(z, N_org, stopOnError = FALSE)) z <- resample(z, N_org, method = "near")
+  z
 }
 
 
-# ------------------------------------------------------------
-# 5. Land-cover masks
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# 4. Profile scaling per land-cover class
+# ------------------------------------------------------------------------------
 
-taiga_mask    <- LC %in% c(1, 2, 3, 4, 5, 8, 9)
-tundra_mask   <- LC %in% c(6, 7, 10, 12, 14)
-wetlands_mask <- LC == 11
-barren_mask   <- LC %in% c(13, 15, 16)
+land_cover <- resample(land_cover, N_org, method = "near")
 
-land_mask <- taiga_mask | tundra_mask | wetlands_mask | barren_mask
+taiga_mask    <- land_cover %in% taiga_classes
+tundra_mask   <- land_cover %in% tundra_classes
+wetlands_mask <- land_cover == wetlands_classes
+barren_mask   <- land_cover %in% barren_classes
 
+scale_taiga  <- profile_scale(N_org * taiga_mask,  params$taiga["a"],  params$taiga["b"],  params$taiga["k"])
+scale_tundra <- profile_scale(N_org * tundra_mask, params$tundra["a"], params$tundra["b"], params$tundra["k"])
+scale_barren <- profile_scale(N_org * barren_mask, params$barren["a"], params$barren["b"], params$barren["k"])
+n_org_conc_wetlands <- (N_org * wetlands_mask) / 3
 
-# ------------------------------------------------------------
-# 6. Normalise the measured N stock to a per-metre profile density
-#    (dividing out the known 3 m reference-depth integral)
-# ------------------------------------------------------------
+domain_mask <- ifel(!is.na(N_org) & N_org > 0, 1, NA)
+area_m2     <- cellSize(N_org, unit = "m")
 
-normalize_N <- function(N, a, b, k) {
-  A_3m <- 3 * a + (b / k) * (1 - exp(-3 * k))
-  N / A_3m
-}
-
-taiga_N    <- normalize_N(N_data * taiga_mask,  params$taiga["a"],  params$taiga["b"],  params$taiga["k"])
-tundra_N   <- normalize_N(N_data * tundra_mask, params$tundra["a"], params$tundra["b"], params$tundra["k"])
-barren_N   <- normalize_N(N_data * barren_mask, params$barren["a"], params$barren["b"], params$barren["k"])
-wetlands_N <- (N_data * wetlands_mask) / 3
-
-
-# ------------------------------------------------------------
-# 7. Thaw functions
-# ------------------------------------------------------------
-
-compute_thawed_N <- function(ALD, N, a, b, k, f_inorg) {
-  A_ALD <- a * ALD + (b / k) * (1 - exp(-k * ALD))
-  total_thawed <- ifel(N == 0, NA, N * A_ALD)
-  total_thawed / (1 - f_inorg)
-}
-
-compute_thawed_N_wetlands <- function(ALD, N, f_inorg) {
-  total_thawed <- ifel(N == 0, NA, N * ALD)
-  total_thawed / (1 - f_inorg)
-}
-
-
-# ------------------------------------------------------------
-# 8. Wrapper: total N stock [Pg] for any given ALD raster/scenario
-# ------------------------------------------------------------
-
-compute_total_N_pg <- function(ALD, label) {
-  
-  thawed_taiga <- compute_thawed_N(
-    ALD, taiga_N,
-    params$taiga["a"], params$taiga["b"], params$taiga["k"],
-    f_inorg
+# Pan-Arctic N_AL (Pg N) for a given z* raster
+N_AL_total_Pg <- function(z_star) {
+  parts <- list(
+    N_active_layer(z_star, scale_taiga,  params$taiga["a"],  params$taiga["b"],  params$taiga["k"],  f_inorg),
+    N_active_layer(z_star, scale_tundra, params$tundra["a"], params$tundra["b"], params$tundra["k"], f_inorg),
+    N_active_layer(z_star, scale_barren, params$barren["a"], params$barren["b"], params$barren["k"], f_inorg),
+    N_active_layer_wetlands(z_star, n_org_conc_wetlands, f_inorg)
   )
-  
-  thawed_tundra <- compute_thawed_N(
-    ALD, tundra_N,
-    params$tundra["a"], params$tundra["b"], params$tundra["k"],
-    f_inorg
-  )
-  
-  thawed_barren <- compute_thawed_N(
-    ALD, barren_N,
-    params$barren["a"], params$barren["b"], params$barren["k"],
-    f_inorg
-  )
-  
-  thawed_wetlands <- compute_thawed_N_wetlands(ALD, wetlands_N, f_inorg)
-  
-  thawed_taiga[is.na(thawed_taiga)]       <- 0
-  thawed_tundra[is.na(thawed_tundra)]     <- 0
-  thawed_barren[is.na(thawed_barren)]     <- 0
-  thawed_wetlands[is.na(thawed_wetlands)] <- 0
-  
-  combined <- thawed_taiga + thawed_tundra + thawed_barren + thawed_wetlands
-  combined <- ifel(combined == 0, NA, combined)
-  combined <- mask(combined, land_mask, maskvalues = 0)
-  
-  weights <- cellSize(combined, unit = "m")
-  
-  total_mass <- global(combined * weights, "sum", na.rm = TRUE)[1, 1]
-  
-  total_pg <- total_mass / 1e12
-  
-  cat(label, ":", round(total_pg, 4), "Pg N\n")
-  
-  list(raster = combined, total_pg = total_pg)
+  parts <- lapply(parts, function(p) { p[is.na(p)] <- 0; p })
+  N_AL  <- mask(Reduce(`+`, parts), domain_mask)
+  global(N_AL * area_m2, "sum", na.rm = TRUE)[1, 1] / 1e12
 }
 
 
-# ------------------------------------------------------------
-# 9. Run the scenarios
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# 5. N_AL for the five cases
+# ------------------------------------------------------------------------------
 
-present_day_cmip6 <- compute_total_N_pg(
-  ALD_present_cmip6,
-  "Present-day, CMIP6 (2000-2020 mean, not bias-corrected)"
+rows <- list()
+
+# 1-2: CMIP6 models, raw and bias-corrected z*
+for (m in models) {
+  if (!file.exists(z_star_raw_path(m)) || !file.exists(z_star_corr_path(m))) {
+    warning("Missing z* file for ", m, ", skipped"); next
+  }
+  cat("Model", model_labels[[m]], "\n")
+  rows[[length(rows) + 1]] <- data.frame(
+    case  = c("CMIP6, not bias-corrected", "CMIP6, bias-corrected"),
+    model = model_labels[[m]],
+    N_AL_Pg = c(N_AL_total_Pg(present_mean(z_star_raw_path(m))),
+                N_AL_total_Pg(present_mean(z_star_corr_path(m))))
+  )
+}
+
+# 3: ESA CCI
+z_star_esa <- crop(rast(esa_path, lyr = 1), common_extent)
+if (!compareGeom(z_star_esa, N_org, stopOnError = FALSE)) z_star_esa <- resample(z_star_esa, N_org, method = "near")
+
+# 4-5: fixed depths
+z_3m <- ifel(!is.na(domain_mask), 3, NA)
+z_5m <- ifel(!is.na(domain_mask), 5, NA)
+
+rows[[length(rows) + 1]] <- data.frame(
+  case    = c("ESA CCI", "z* = 3 m", "z* = 5 m"),
+  model   = NA,
+  N_AL_Pg = c(N_AL_total_Pg(z_star_esa), N_AL_total_Pg(z_3m), N_AL_total_Pg(z_5m))
 )
-plot(present_day_cmip6$raster)
 
-present_day_esa <- compute_total_N_pg(
-  ALD_present_esa,
-  "Present-day, ESA observational reference"
-)
-plot(present_day_esa$raster)
-
-present_day_cmip6_corr <- compute_total_N_pg(
-  ALD_present_cmip6_corr,
-  "Present-day, CMIP6 bias-corrected against ESA"
-)
-plot(present_day_cmip6_corr$raster)
-
-# Sanity check: ALD = 3 m matches the profile's calibration depth, so this
-# run should closely reproduce the original N_data inventory. If it doesn't,
-# something upstream (grid alignment, masking, units) needs another look
-# before trusting the 5 m scenario.
-ALD_3m <- ifel(land_mask, 3, NA)
-hyp_3m <- compute_total_N_pg(ALD_3m, "Hypothetical: ALD = 3 m everywhere")
-
-ALD_5m <- ifel(land_mask, 5, NA)
-hyp_5m <- compute_total_N_pg(ALD_5m, "Hypothetical: ALD = 5 m everywhere")
+per_model <- do.call(rbind, rows)
+write.csv(per_model, file.path(out_dir, paste0("N_AL_check_per_model_", ssp, ".csv")), row.names = FALSE)
 
 
-# ------------------------------------------------------------
-# 10. Summary
-# ------------------------------------------------------------
+# ------------------------------------------------------------------------------
+# 6. Summary: multi-model mean [min, max]
+# ------------------------------------------------------------------------------
 
+fmt_range <- function(x, digits = 2) {
+  if (length(x) < 2) return(sprintf(paste0("%.", digits, "f"), mean(x)))
+  sprintf(paste0("%.", digits, "f [%.", digits, "f, %.", digits, "f]"), mean(x), min(x), max(x))
+}
+
+cases   <- unique(per_model$case)
 summary_df <- data.frame(
-  Scenario = c(
-    "Present-day, CMIP6 (not bias-corrected)",
-    "Present-day, ESA reference",
-    "Present-day, CMIP6 (bias-corrected against ESA)",
-    "Uniform ALD = 3 m",
-    "Uniform ALD = 5 m"
-  ),
-  Total_N_Pg = c(
-    present_day_cmip6$total_pg,
-    present_day_esa$total_pg,
-    present_day_cmip6_corr$total_pg,
-    hyp_3m$total_pg,
-    hyp_5m$total_pg
-  )
+  case     = cases,
+  n_models = sapply(cases, function(cs) sum(per_model$case == cs & !is.na(per_model$model))),
+  N_AL_Pg  = sapply(cases, function(cs) fmt_range(per_model$N_AL_Pg[per_model$case == cs])),
+  row.names = NULL
 )
 
-print(summary_df)
+cat("\n=== N in the active layer, N_AL (Pg N), SSP", ssp, "| present day =",
+    present_period[1], "-", present_period[2], "===\n")
+print(summary_df, row.names = FALSE)
+write.csv(summary_df, file.path(out_dir, paste0("N_AL_check_summary_", ssp, ".csv")), row.names = FALSE)
 
-
-
-
-library(dplyr)
-series <- readr::read_csv(file.path("monthly_mineralised/",
-                                    "diagnostic_csv_analysis_60N",
-                                    "pan_arctic_annual_from_csv.csv"))
-
-series %>%
-  filter(run == "mean", Year >= 2000, Year <= 2020,
-         var %in% c("total_inorg_pg_monthly", "organic_pool_remaining_pg")) %>%
-  group_by(SSP, var) %>%
-  summarise(value = mean(value), .groups = "drop") %>%
-  tidyr::pivot_wider(names_from = var, values_from = value) %>%
-  mutate(effective_rate_pct = 100 * total_inorg_pg_monthly / organic_pool_remaining_pg)
+# z* = 3 m must reproduce the soil N stock of the cells that have a land-cover class
+classified     <- taiga_mask | tundra_mask | wetlands_mask | barren_mask
+N_org_total_Pg <- global(mask(N_org, domain_mask) * area_m2, "sum", na.rm = TRUE)[1, 1] / 1e12
+N_org_class_Pg <- global(mask(N_org * classified, domain_mask) * area_m2, "sum", na.rm = TRUE)[1, 1] / 1e12
+cat("\nCheck: N_org (0-3 m) / (1 - f_inorg), cells with a land-cover class =",
+    round(N_org_class_Pg / (1 - f_inorg), 2), "Pg N; N_AL with z* = 3 m =",
+    round(per_model$N_AL_Pg[per_model$case == "z* = 3 m"], 2), "Pg N (should be equal)\n")
+cat("       N_org in cells without a land-cover class (not counted in N_AL):",
+    round(N_org_total_Pg - N_org_class_Pg, 2), "Pg N\n")

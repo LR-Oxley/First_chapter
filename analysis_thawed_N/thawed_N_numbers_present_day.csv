@@ -1,0 +1,6 @@
+Region,n_models,present_stock_text,hist_change_text
+Barren,5,"0.60 [0.58, 0.63] Pg N","0.13 [0.05, 0.21] Pg N"
+Pan-Arctic,5,"14.78 [13.85, 15.78] Pg N","3.84 [3.03, 5.28] Pg N"
+Taiga,5,"7.52 [7.12, 8.24] Pg N","2.16 [1.55, 3.33] Pg N"
+Tundra,5,"6.35 [5.84, 6.74] Pg N","1.46 [0.65, 1.80] Pg N"
+Wetlands,5,"0.31 [0.27, 0.33] Pg N","0.09 [0.04, 0.17] Pg N"

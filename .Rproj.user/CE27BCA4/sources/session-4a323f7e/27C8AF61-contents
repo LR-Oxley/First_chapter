@@ -1,0 +1,130 @@
+# clean version of computing thawed N, the N losses through denitrification and runoff, 
+# and the increased mineralisation due to higher soil temp;
+library(terra)
+#terra::gdal()
+#options(repos = c(CRAN = "https://cloud.r-project.org"))
+library(ggplot2)
+#.rs.restartR()
+# Load NetCDF files
+ALD <- rast("mean_ssp245_corr_new.nc")
+# Set common extent
+common_extent <- ext(-179.95, 179.95, 30, 90)
+
+# Load and prepare temperature data
+temp_data <- rast("mean_ST_245_clean_final.nc")
+ext(temp_data) <- common_extent
+crs(temp_data)<-crs(ALD)
+rm(ALD)
+plot(temp_data[[2]])
+# Test with subset of data
+
+test_temp <- temp_data[[1:250]]  # 1980 - 2099
+test_temp<- test_temp - 273.15
+
+# Define Nitrogen loss parameters
+f_n_loss <- 0.4927715
+f_denitrification_nitrate <- 0.4927401
+f_runoff <- 3.137 * 10^(-05)
+
+plot(test_temp[[2]])
+# Parameters
+Ea_nitrification <- 80000   # J/mol
+Ed_nitrification <- 200000  # J/mol
+Ea_denitrification <- 47000   # J/mol
+Ed_denitrification <- 200000  # J/mol
+k_base_nitrification <- 0.1235 # from QUINCY output
+t_opt_C <- 28
+
+
+
+# Define peaked_arrhenius function with your specific formulation
+peaked_arrhenius <- function(temp_C, Ea, Ed, t_opt_C = 28) {
+  # Gas constant
+  R_gas <- 8.314462618
+  
+  # Convert to Kelvin
+  temp_K <- temp_C + 273.15
+  t_opt_K <- t_opt_C + 273.15
+  
+  # Helper terms
+  hlp1 <- temp_K - t_opt_K
+  hlp2 <- temp_K * t_opt_K * R_gas
+  
+  # Core Arrhenius terms
+  numerator <- Ed * exp(Ea * hlp1 / hlp2)
+  denominator <- Ed - Ea * (1 - exp(Ed * hlp1 / hlp2))
+  
+  # Calculate result
+  result <- numerator / denominator
+  
+  
+  return(result)
+}
+
+
+
+# --- 2 Compute mineralisation flux ---
+#######
+
+
+compute_flux <- function(total_thawed, temp_data,
+                         k_base_nitrification, Ea, Ed, t_opt_C = 28) {
+  
+  # Compute temperature-dependent rate factor
+  k_factor <- peaked_arrhenius(temp_data, Ea, Ed, t_opt_C)
+  
+  # Create land mask: pixels that have soil carbon data
+  land_mask <- !is.na(total_thawed)
+  
+  # For land pixels with missing temp: use base rate (k_factor = 1)
+  # For ocean pixels: set to NA
+  k_factor <- terra::ifel(land_mask, 
+                          terra::ifel(is.na(k_factor), 1, k_factor), 
+                          NA)
+  
+  # Compute temperature-modified rate constant
+  k_t <- k_factor * k_base_nitrification # 12%
+  
+  # Calculate slow→fast flux (ocean pixels will be NA) == mineralised N = fast available pool;
+  mineralised_N <- total_thawed * k_t
+  
+  list(
+    mineralised_N = mineralised_N,
+    k_t_values = k_t,
+    land_mask = land_mask
+  )
+}
+
+
+update_total_thawed <- function(total_thawed, mineralised_N) {
+  # Direct arithmetic with protection against negative values
+  total_thawed_after_mineralisation <- terra::ifel(total_thawed - mineralised_N < 0, 0, total_thawed - mineralised_N)
+  
+  list(
+    total_thawed_after_mineralisation = total_thawed_after_mineralisation
+  )
+}
+
+
+
+
+
+# Step 2: Mineralisation flux
+thawed_total<-rast("arctic_total_thawed_245_3m_lim_std.tif")
+plot(thawed_total[[2]])
+# First compute the flux
+k_base_nitrification<-0.1235
+
+flux_result <- compute_flux(thawed_total, test_temp, k_base_nitrification, Ea_nitrification, Ed_nitrification, t_opt_C)
+print(flux_result)
+plot(flux_result$mineralised_N[[2]])
+writeRaster(flux_result$mineralised_N, "arctic_mineralised_N_245_3m_lim_std.tif")
+rm(flux_result)
+
+mineralised_N<-rast("arctic_mineralised_N_245_3m_lim_std.tif")
+
+# Then update the pools using the computed flux
+pools_result <- update_total_thawed(thawed_total, mineralised_N)
+
+writeRaster(pools_result$total_thawed_after_mineralisation, "arctic_total_thawed_after_mineralisation_245_3m_lim_std.tif")
+

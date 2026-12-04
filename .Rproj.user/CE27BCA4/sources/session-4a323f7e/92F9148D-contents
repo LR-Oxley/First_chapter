@@ -1,0 +1,513 @@
+library(terra)
+library(here)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+getwd()
+# Load NetCDF thawed nitrogen rasters
+rast_mean_585 <- rast("mean_ssp585_corr_new.nc")
+rast_std_585<- rast("std_ssp585_corr_new.nc")
+plot(rast_std_585[[200]])
+# mean ALD all the cell areas (total area of the grid)
+mean_ssp585 <- global(rast_mean_585, fun = "mean", na.rm = TRUE)
+std_ssp585<- global(rast_std_585, fun = "sd", na.rm = TRUE)
+
+plot(rast_mean_585[[1]])
+
+# Load NetCDF thawed nitrogen rasters
+rast_mean_370 <- rast("mean_ssp370_corr_new.nc")
+rast_std_370<- rast("std_ssp370_corr_new.nc")
+# mean ALD all the cell areas (total area of the grid)
+mean_ssp370 <- global(rast_mean_370, fun = "mean", na.rm = TRUE)
+std_ssp370<- global(rast_std_370, fun = "std", na.rm = TRUE)
+
+
+# Load NetCDF thawed nitrogen rasters
+rast_mean_245 <- rast("mean_ssp245_corr_new.nc")
+rast_std_245 <- rast("std_ssp245_corr_new.nc")
+# mean ALD all the cell areas (total area of the grid)
+mean_ssp245 <- global(rast_mean_245, fun = "mean", na.rm = TRUE)
+std_ssp245<- global(rast_std_245, fun = "std", na.rm = TRUE)
+plot(mean_ssp245)
+
+# Load NetCDF thawed nitrogen rasters
+rast_mean_126 <- rast("mean_ssp126_corr_new.nc")
+rast_std_126 <- rast("std_ssp126_corr_new.nc")
+# mean ALD all the cell areas (total area of the grid)
+mean_ssp126 <- global(rast_mean_126, fun = "mean", na.rm = TRUE)
+std_ssp126<- global(rast_std_126, fun = "std", na.rm = TRUE)
+plot(mean_ssp245)
+
+df<-data.frame(mean_ssp585, std_ssp585)
+df$Year<-rep(1850:2099)
+names(df)<-c("mean_585", "std_585", "Year")
+ggplot(df, aes(x = Year)) +
+  # Add shaded area for variance (mean ± 1 standard deviation)
+  geom_ribbon(aes(ymin = mean_585 - std_585, ymax = mean_585 + std_585), fill = "grey80", alpha = 0.5) +
+  # Plot the mean line with colors changing based on Year
+  geom_line(aes(y = mean_585), color = "green", linewidth = 0.8) +
+  labs(x = "Year", y = "ALD [m]", title = "ALD all scenarios") +
+  xlim(1850, 2100) +
+  theme_bw() +
+  theme(legend.position = "none")  # Remove the legend if not needed
+
+
+
+df<-data.frame(mean_ssp585, mean_ssp370, mean_ssp245, mean_ssp126, std_ssp585, std_ssp370, std_ssp245, std_ssp126)
+df$Year<-rep(1850:2099)
+names(df)<-c("mean_585", "mean_370", "mean_245", "mean_126", "std_585", "std_370", "std_245","std_126", "Year")
+
+write.csv(df, "final_results/ALD_final.csv")
+
+
+
+df<-read.csv("ALD_final.csv")
+
+# Function to compute anomaly for a given SSP scenario
+compute_anomaly <- function(df, mean_col, std_col) {
+  # Select relevant columns
+  ssp_data <- df[, c("Year", mean_col, std_col)]
+  
+  # Compute reference period mean and standard deviation (1990-2010)
+  ref_data <- ssp_data[ssp_data$Year >= 2000 & ssp_data$Year <= 2020, ]
+  
+  ref_mean <- mean(ref_data[[mean_col]], na.rm = TRUE)
+  ref_std  <- mean(ref_data[[std_col]], na.rm = TRUE)
+  
+  # Compute anomalies
+  ssp_data[[mean_col]] <- ssp_data[[mean_col]] - ref_mean
+  ssp_data[[std_col]]  <- ssp_data[[std_col]] - ref_std  # Adjust standard deviation as well
+  
+  return(ssp_data)
+}
+
+
+# Apply the function to all SSPs
+ssp585_a <- compute_anomaly(df, "mean_585", "std_585")
+ssp370_a <- compute_anomaly(df, "mean_370", "std_370")
+ssp245_a <- compute_anomaly(df, "mean_245", "std_245")
+ssp126_a <- compute_anomaly(df, "mean_126", "std_126")
+
+# Combine into a single data frame
+anomaly_total <- Reduce(function(x, y) merge(x, y, by = "Year"), list(ssp585_a, ssp370_a, ssp245_a, ssp126_a))
+
+# View the final dataset
+head(anomaly_total)
+anomaly_total<-anomaly_total[,c("Year", "mean_585", "std_585","mean_370","std_370","mean_245", "std_245", "mean_126","std_126")]
+
+
+# Create a new column for color based on the Year
+anomaly_total$color_period <- ifelse(anomaly_total$Year <= 2014, "black", "colored")
+
+# Create separate dataframes for before and after 2015
+before_2015 <- anomaly_total[anomaly_total$Year <= 2014, ]
+after_2015 <- anomaly_total[anomaly_total$Year > 2014, ]
+
+# Add period column
+before_2015$Period <- "Before 2015"
+after_2015$Period <- "After 2015"
+
+# Combine datasets
+combined_data <- bind_rows(before_2015, after_2015)
+
+# Convert to long format
+long_data <- combined_data %>%
+  pivot_longer(cols = starts_with("mean_"), names_to = "SSP", values_to = "Mean_ALD") %>%
+  pivot_longer(cols = starts_with("std_"), names_to = "SSP_std", values_to = "STD_ALD") %>%
+  filter(gsub("mean_", "", SSP) == gsub("std_", "", SSP_std)) %>%
+  dplyr::select(-SSP_std) %>%
+  mutate(SSP = gsub("mean_", "SSP", SSP))  # Rename scenarios
+
+# Define SSP colors for after 2015
+ssp_colors <- c("SSP5-8.5" = "#7B3294", "SSP3-7.0" = "#D73027", "SSP2-4.5" = "orange", "SSP1-2.6" = "blue")
+
+
+library(zoo)
+# Compute 20-year rolling mean and standard deviation for each SSP
+long_data <- long_data %>%
+  group_by(SSP) %>%
+  mutate(
+    Rolling_Mean_ALD = rollmean(Mean_ALD, k = 20, fill = NA, align = "center"),
+    Rolling_STD_ALD  = rollapply(STD_ALD, width = 20, FUN = mean, fill = NA, align = "center")
+  )
+long_data$SSP <- factor(
+  long_data$SSP,
+  levels = c("SSP126", "SSP245", "SSP370", "SSP585"),
+  labels = c("SSP1-2.6", "SSP2-4.5", "SSP3-7.0", "SSP5-8.5")
+)
+
+# Plot
+ggplot(long_data, aes(x = Year, y = Mean_ALD, group = SSP)) +
+  
+  # Before 2015: Black lines & grey ribbons
+  geom_line(data = filter(long_data, Period == "Before 2015"), color = "black", linewidth = 0.8) +
+  #geom_ribbon(data = filter(long_data, Period == "Before 2015"),
+  #            aes(ymin = Mean_ALD - STD_ALD, ymax = Mean_ALD + STD_ALD),
+  #            fill = "grey", alpha = 0.2) +
+  
+  # After 2015: Colored lines & ribbons
+  geom_line(data = filter(long_data, Period == "After 2015"),
+            aes(color = SSP), linewidth = 0.8) +
+  #geom_ribbon(data = filter(long_data, Period == "After 2015"),
+  #            aes(ymin = Mean_ALD - STD_ALD, ymax = Mean_ALD + STD_ALD, fill = SSP),
+  #            alpha = 0.2) +
+  
+  # Rolling Mean before 2015 (Black line)
+  geom_line(data = filter(long_data, Year < 2015),
+            aes(y = Rolling_Mean_ALD), color = "black", linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling Mean after 2015 (Colored lines)
+  geom_line(data = filter(long_data, Year >= 2015),
+            aes(y = Rolling_Mean_ALD, color = SSP), linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling STD before 2015 (Grey ribbon)
+  geom_ribbon(data = filter(long_data, Year < 2015),
+              aes(ymin = Rolling_Mean_ALD - Rolling_STD_ALD, 
+                  ymax = Rolling_Mean_ALD + Rolling_STD_ALD),
+              fill = "grey", alpha = 0.15) +
+  
+  ylim(-0.75,3.0)+
+  # Rolling STD after 2015 (Colored ribbons)
+  geom_ribbon(data = filter(long_data, Year >= 2015),
+  aes(ymin = Rolling_Mean_ALD - Rolling_STD_ALD, 
+  ymax = Rolling_Mean_ALD + Rolling_STD_ALD, 
+  fill = SSP),
+  alpha = 0.15) +
+  
+  # Vertical line for 2015
+  geom_vline(xintercept = 2015, linetype = "dashed", color = "black") +
+  
+  # Labels and title
+  labs(x = "Year", y = "Active layer depth [m]", title = "", 
+       color = "SSP Scenario", fill = "SSP Scenario") +
+  
+  # Color scales
+  scale_color_manual(values = ssp_colors) +
+  scale_fill_manual(values = ssp_colors) +
+  
+  # Theme settings
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 14)
+  )
+
+
+
+
+library(terra)
+library(here)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+## finding out when ALD reaches 5m depth
+rast_mean_585 <- rast("mean_ssp585_corr_new.nc")
+rast_mean_370 <- rast("mean_ssp370_corr_new.nc")
+rast_mean_245 <- rast("mean_ssp245_corr_new.nc")
+rast_mean_126 <- rast("mean_ssp126_corr_new.nc")
+rast_std_126<- rast("std_ssp126_corr_new.nc")
+rast_std_245<- rast("std_ssp126_corr_new.nc")
+rast_std_370<- rast("std_ssp126_corr_new.nc")
+rast_std_585<- rast("std_ssp126_corr_new.nc")
+
+ald_5m <- rast_mean_585 >= 5
+
+years <- 1850:2099
+
+first_5m <- app(ald_5m, function(x) {
+  if (any(x, na.rm = TRUE)) {
+    years[which(x)[1]]
+  } else {
+    NA
+  }
+})
+
+year_all_5m <- global(first_5m, fun = "max", na.rm = TRUE)
+year_all_5m
+
+sum(is.na(values(first_5m)))
+
+plot(first_5m,
+     main = "First year ALD reaches 5 m (SSP5-8.5)",
+     col = hcl.colors(20, "YlOrRd"))
+
+n_cells <- global(!is.na(rast_mean_585[[1]]), "sum", na.rm = TRUE)[1,1]
+n_cells
+plot(rast_mean_585[[2]])
+
+n_5m <- global(ald_5m, "sum", na.rm = TRUE)[,1]
+
+df_frac <- data.frame(
+  year = years,
+  frac_5m = n_5m / n_cells
+)
+
+ggplot(df_frac, aes(x = year, y = frac_5m)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(
+    limits = c(0, 1),
+    labels = scales::percent
+  ) +
+  labs(
+    x = "Year",
+    y = "Fraction of Arctic area (ALD ≥ 5 m)",
+    title = "Fraction of Arctic area with active layer depth ≥ 5 m",
+    subtitle = "SSP5–8.5"
+  ) +
+  theme_bw()
+
+
+df_frac |>
+  subset(frac_5m >= 0.5) |>
+  head(1)
+
+df_frac |>
+  subset(frac_5m >= 0.75) |>
+  head(1)
+
+df_frac |>
+  subset(frac_5m >= 0.9) |>
+  head(1)
+
+
+cell_area_585 <- cellSize(rast_mean_585, unit = "km")
+cell_area_370 <- cellSize(rast_mean_370, unit = "km")
+cell_area_245<- cellSize(rast_mean_245, unit = "km")
+cell_area_126 <- cellSize(rast_mean_126, unit = "km")
+
+
+
+
+compute_fraction_area_mean <- function(ald, cell_area, threshold = 5) {
+  
+  # Threshold
+  ald_5m <- ald >= threshold
+  
+  # Baseline permafrost mask (1850)
+  pm_mask <- ald[[1]] < threshold
+  
+  ald_5m <- mask(ald_5m, pm_mask)
+  cell_area_pm <- mask(cell_area, pm_mask)
+  
+  total_area <- global(cell_area_pm, "sum", na.rm = TRUE)[1,1]
+  
+  area_5m <- global(ald_5m * cell_area_pm, "sum", na.rm = TRUE)[,1]
+  
+  data.frame(
+    year = 1850:2099,
+    frac = area_5m / total_area,
+    area_km2 = area_5m
+  )
+}
+
+df_126 <- compute_fraction_area_mean(rast_mean_126, cell_area_126)
+df_126$ssp <- "SSP1-2.6"
+
+df_245 <- compute_fraction_area_mean(rast_mean_245, cell_area_245)
+df_245$ssp <- "SSP2-4.5"
+
+df_370 <- compute_fraction_area_mean(rast_mean_370, cell_area_370)
+df_370$ssp <- "SSP3-7.0"
+
+df_585 <- compute_fraction_area_mean(rast_mean_585, cell_area_585)
+df_585$ssp <- "SSP5-8.5"
+
+df_all <- rbind(df_126, df_245, df_370, df_585)
+
+library(ggplot2)
+
+ggplot(df_all, aes(year, frac, color = ssp)) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(
+    labels = scales::percent,
+    limits = c(0, 1)
+  ) +
+  labs(
+    x = "Year",
+    y = "Fraction of baseline permafrost area (ALD ≥ 5 m)",
+    title = "Permafrost loss across SSP scenarios",
+    subtitle = "Multi-model mean active layer depth"
+  ) +
+  theme_bw()
+
+ggplot(df_all, aes(year, area_km2 / 1e6, color = ssp)) +
+  geom_line(linewidth = 1) +
+  labs(
+    x = "Year",
+    y = "Area with ALD ≥ 5 m (million km²)",
+    title = "Permafrost thaw area across SSP scenarios"
+  ) +
+  theme_bw()
+
+library(dplyr)
+
+df_rates <- df_all |>
+  filter(year >= 2000) |>
+  group_by(ssp) |>
+  summarise(
+    rate_pct_per_decade =
+      coef(lm(frac ~ year))[2] * 10 * 100,
+    .groups = "drop"
+  )
+
+df_rates
+
+
+
+
+
+
+###### with uncertainty
+library(terra)
+
+
+prob_ge_5m <- function(mean_ald, sd_ald, threshold = 5) {
+  
+  lapp(c(mean_ald, sd_ald), fun = function(mu, sd) {
+    
+    if (is.na(mu) || is.na(sd)) return(NA_real_)
+    
+    if (sd == 0) {
+      return(as.numeric(mu >= threshold))
+    }
+    
+    1 - pnorm((threshold - mu) / sd)
+  })
+}
+
+compute_fraction_area_with_sd <- function(mean_ald, sd_ald, cell_area, threshold = 5) {
+  
+  n_years <- nlyr(mean_ald)
+  prob_list <- vector("list", n_years)
+  
+  # Loop over each year (layer)
+  for (i in 1:n_years) {
+    mu <- mean_ald[[i]]
+    s  <- sd_ald[[i]]
+    
+    # Compute probability per cell
+    prob_list[[i]] <- app(c(mu, s), fun = function(x) {
+      m <- x[1]
+      sd <- x[2]
+      if (is.na(m) || is.na(sd)) return(NA_real_)
+      if (sd == 0) return(as.numeric(m >= threshold))
+      1 - pnorm((threshold - m)/sd)
+    })
+  }
+  
+  # Stack all probability layers
+  p <- rast(prob_list)
+  
+  # Compute expected area and variance per year
+  mean_area <- numeric(n_years)
+  sd_area   <- numeric(n_years)
+  
+  for (i in 1:n_years) {
+    mean_area[i] <- global(p[[i]] * cell_area, "sum", na.rm = TRUE)[,1]
+    var_area     <- global(p[[i]] * (1 - p[[i]]) * (cell_area^2), "sum", na.rm = TRUE)[,1]
+    sd_area[i]   <- sqrt(var_area)
+  }
+  
+  # Total permafrost area
+  total_area <- global(cell_area, "sum", na.rm = TRUE)[1,1]
+  
+  data.frame(
+    year = 1850:(1850 + n_years - 1),
+    mean_area_km2 = mean_area,
+    sd_area_km2   = sd_area,
+    mean_frac     = mean_area / total_area,
+    sd_frac       = sd_area / total_area
+  )
+}
+
+
+# Compute thawed fraction over time
+df_126 <- compute_fraction_area_with_sd(
+  mean_ald  = rast_mean_126,
+  sd_ald    = rast_std_126,
+  cell_area = cell_area_126,
+  threshold = 5
+)
+
+df_126$ssp <- "SSP1-2.6"
+global(rast_mean_126[[1]] - rast_mean_126[[2]], range, na.rm = TRUE)
+global(prob_ge_5m(rast_mean_126, rast_std_126), range, na.rm = TRUE)
+plot(df_126$year, df_126$mean_frac, type = "l")
+plot(values(rast_mean_126[1, 1, ]), type = "l")
+
+
+df_245 <- compute_fraction_area_with_sd(
+  rast_mean_245,
+  rast_std_245,
+  cell_area_245
+)
+df_245$ssp <- "SSP2-4.5"
+
+df_370 <- compute_fraction_area_with_sd(
+  rast_mean_370,
+  rast_std_370,
+  cell_area_370
+)
+df_370$ssp <- "SSP3-7.0"
+
+df_585 <- compute_fraction_area_with_sd(
+  rast_mean_585,
+  rast_std_585,
+  cell_area_585
+)
+df_585$ssp <- "SSP5-8.5"
+
+df_all <- rbind(df_126, df_245, df_370, df_585)
+
+
+library(ggplot2)
+# fraction
+ggplot(df_all, aes(year, mean_frac, color = ssp, fill = ssp)) +
+  geom_ribbon(
+    aes(
+      ymin = mean_frac - sd_frac,
+      ymax = mean_frac + sd_frac
+    ),
+    alpha = 0.25,
+    color = NA
+  ) +
+  geom_line(linewidth = 1) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 1)) +
+  labs(
+    x = "Year",
+    y = "Fraction of baseline permafrost area (ALD ≥ 5 m)",
+    title = "Permafrost thaw with inter-model uncertainty"
+  ) +
+  theme_bw()
+
+
+# area
+ggplot(df_all, aes(year, mean_area_km2 / 1e6, color = ssp, fill = ssp)) +
+  geom_ribbon(
+    aes(
+      ymin = (mean_area_km2 - sd_area_km2) / 1e6,
+      ymax = (mean_area_km2 + sd_area_km2) / 1e6
+    ),
+    alpha = 0.25,
+    color = NA
+  ) +
+  geom_line(linewidth = 1) +
+  labs(
+    x = "Year",
+    y = "Area with ALD ≥ 5 m (million km²)"
+  ) +
+  theme_bw()
+
+library(dplyr)
+
+df_rates <- df_all |>
+  filter(year >= 2000) |>
+  group_by(ssp) |>
+  summarise(
+    rate_pct_per_decade =
+      coef(lm(mean_frac ~ year))[2] * 10 * 100,
+    .groups = "drop"
+  )
+
+df_rates

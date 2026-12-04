@@ -1,0 +1,565 @@
+# plotting
+
+#### plotting total thawed N 
+
+#plot total N release in Pg
+library(terra)
+total_thawed_585<-rast("arctic_total_thawed_585_3m_lim.tif")
+total_thawed_370<-rast("arctic_total_thawed_370_3m_lim.tif")
+total_thawed_245<-rast("arctic_total_thawed_245_3m_lim.tif")
+total_thawed_126<-rast("arctic_total_thawed_126_3m_lim.tif")
+total_thawed_585_std<-rast("arctic_total_thawed_585_3m_lim_std.tif")
+total_thawed_370_std<-rast("arctic_total_thawed_370_3m_lim_std.tif")
+total_thawed_245_std<-rast("arctic_total_thawed_245_3m_lim_std.tif")
+total_thawed_126_std<-rast("arctic_total_thawed_126_3m_lim_std.tif")
+
+library(terra)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(zoo)
+
+
+
+# Helper function to extract time series for total Pg 
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  total_mean <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_sd <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_mean <- total_mean / 1e12  # kg → Pg
+  total_sd <- total_sd / 1e12
+  
+  tibble(
+    Year = years,
+    Mean = total_mean,
+    SD = total_sd,
+    SSP = ssp
+  )
+}
+
+# in kg / m2
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  
+  # total area (m2)
+  total_area <- global(area_rast, sum, na.rm = TRUE)[, 1]
+  
+  # area-weighted mean (kg / m2)
+  mean_weighted <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  # area-weighted SD (still in kg / m2)
+  sd_weighted <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  tibble(
+    Year = years,
+    Mean = mean_weighted,   # kg / m2
+    SD   = sd_weighted,     # kg / m2
+    SSP  = ssp
+  )
+}
+
+# Define years (adjust if needed)
+years <- 1850:(1850 + nlyr(total_thawed_370) - 1)
+
+# Calculate cell area
+cell_area <- cellSize(total_thawed_585, unit = "m")
+
+# Extract time series for each scenario
+df_585 <- extract_ts(total_thawed_585, total_thawed_585_std, "SSP585", years, cell_area)
+df_370 <- extract_ts(total_thawed_370, total_thawed_370_std, "SSP370", years, cell_area)
+df_245 <- extract_ts(total_thawed_245, total_thawed_245_std, "SSP245", years, cell_area)
+df_126 <- extract_ts(total_thawed_126, total_thawed_126_std, "SSP126", years, cell_area)
+
+# Combine all data
+df_all <- bind_rows(df_585, df_370, df_245, df_126)
+tail(df_585)
+
+##############
+# convert in g/m2
+#df_all <- df_all %>%
+ # mutate(
+  #  Mean = Mean * 1000,
+  #  SD   = SD * 1000
+  #)
+
+# Function to compute anomalies relative to 1880-1900
+compute_anomaly <- function(df) {
+  # Calculate baseline (1880-1900) - changed from 1860-1900 to match your description
+  ref <- df %>%
+    filter(Year >= 2000, Year <= 2020)  # or 1860-1900 if you prefer
+  
+  # Calculate reference period statistics
+  ref_mean <- mean(ref$Mean, na.rm = TRUE)
+  ref_std <- mean(ref$SD, na.rm = TRUE)
+  
+  # Compute anomalies
+  df %>%
+    mutate(
+      Mean_anom = Mean - ref_mean,
+      # Subtract reference period standard deviation
+      SD_anom = SD - ref_std
+    )
+}
+
+# Apply anomaly calculation
+df_all_anom <- df_all %>%
+  group_by(SSP) %>%
+  group_modify(~ compute_anomaly(.)) %>%
+  ungroup()
+
+# Add period column (before/after 2015)
+df_all_anom <- df_all_anom %>%
+  mutate(Period = ifelse(Year < 2015, "Before 2015", "After 2015"))
+
+df_all_anom <- df_all_anom %>%
+  arrange(SSP, Year) %>%
+  group_by(SSP) %>%
+  mutate(
+    Rolling_Mean_anom = rollapply(
+      Mean_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    ),
+    Rolling_SD_anom = rollapply(
+      SD_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    )
+  ) %>%
+  ungroup() 
+
+
+df_all_anom <- df_all_anom %>%
+  mutate(
+    SSP = recode(
+      SSP,
+      "SSP126" = "SSP1-2.6",
+      "SSP245" = "SSP2-4.5",
+      "SSP370" = "SSP3-7.0",
+      "SSP585" = "SSP5-8.5"
+    )
+  )
+
+ssp_colors <- c(
+  "SSP3-7.0" = "#D73027",
+  "SSP5-8.5" = "#7B3294",
+  "SSP2-4.5" = "orange",
+  "SSP1-2.6" = "blue"
+)
+
+
+# Create the plot
+ggplot(df_all_anom, aes(x = Year, y = Mean_anom, group = SSP)) +
+  
+  # Before 2015: Black lines & grey ribbons
+  geom_line(data = filter(df_all_anom, Period == "Before 2015"), 
+            color = "black", linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "Before 2015"),
+  #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom),
+  #          fill = "grey", alpha = 0.2) +
+  
+  # After 2015: Colored lines & ribbons
+  geom_line(data = filter(df_all_anom, Period == "After 2015"),
+            aes(color = SSP), linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "After 2015"),
+  #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom, fill = SSP),
+  #          alpha = 0.15) +
+  
+  # Rolling Mean before 2015 (Black line)
+  geom_line(data = filter(df_all_anom, Year < 2015),
+            aes(y = Rolling_Mean_anom), color = "black", 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling Mean after 2015 (Colored lines)
+  geom_line(data = filter(df_all_anom, Year >= 2015),
+            aes(y = Rolling_Mean_anom, color = SSP), 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling STD before 2015 (Grey ribbon)
+  geom_ribbon(data = filter(df_all_anom, Year < 2015),
+              aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                  ymax = Rolling_Mean_anom + Rolling_SD_anom),
+              fill = "grey", alpha = 0.15) +
+  
+  # Rolling STD after 2015 (Colored ribbons) - COMMENTED OUT as in your original
+  geom_ribbon(data = filter(df_all_anom, Year >= 2015),
+              aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                  ymax = Rolling_Mean_anom + Rolling_SD_anom, 
+                  fill = SSP),
+              alpha = 0.15) +
+  
+  # Vertical line for 2015
+  geom_vline(xintercept = 2015, linetype = "dashed", color = "black") +
+  
+  # Labels and title - UPDATED for your nitrogen data
+  labs(x = "Year", 
+       y = "Total thawed N [Pg]", 
+       color = "SSP Scenario", 
+       fill = "SSP Scenario") +
+  
+  # Color scales
+  scale_color_manual(values = ssp_colors) +
+  scale_fill_manual(values = ssp_colors) +
+  
+  # Theme settings
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    axis.text = element_text(size = 14),
+    axis.title = element_text(size = 14)
+  )
+
+library(dplyr)
+
+
+
+#### plotting total_thawed N 
+
+#plot total N release in Pg
+library(terra)
+mineralised_585<-rast("arctic_mineralised_N_585_3m_lim.tif")
+mineralised_370<-rast("arctic_mineralised_N_370_3m_lim.tif")
+mineralised_245<-rast("arctic_mineralised_N_245_3m_lim.tif")
+mineralised_126<-rast("arctic_mineralised_N_126_3m_lim.tif")
+mineralised_585_std<-rast("arctic_mineralised_N_585_3m_lim_std.tif")
+mineralised_370_std<-rast("arctic_mineralised_N_370_3m_lim_std.tif")
+mineralised_245_std<-rast("arctic_mineralised_N_245_3m_lim_std.tif")
+mineralised_126_std<-rast("arctic_mineralised_N_126_3m_lim_std.tif")
+
+library(terra)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(zoo)
+
+
+
+# Helper function to extract time series for total Pg 
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  total_mean <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_sd <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1]
+  total_mean <- total_mean / 1e12  # kg → Pg
+  total_sd <- total_sd / 1e12
+  
+  tibble(
+    Year = years,
+    Mean = total_mean,
+    SD = total_sd,
+    SSP = ssp
+  )
+}
+
+# in kg / m2
+extract_ts <- function(mean_rast, sd_rast, ssp, years, area_rast) {
+  
+  # total area (m2)
+  total_area <- global(area_rast, sum, na.rm = TRUE)[, 1]
+  
+  # area-weighted mean (kg / m2)
+  mean_weighted <- global(mean_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  # area-weighted SD (still in kg / m2)
+  sd_weighted <- global(sd_rast * area_rast, sum, na.rm = TRUE)[, 1] / total_area
+  
+  tibble(
+    Year = years,
+    Mean = mean_weighted,   # kg / m2
+    SD   = sd_weighted,     # kg / m2
+    SSP  = ssp
+  )
+}
+
+# Define years (adjust if needed)
+years <- 1850:(1850 + nlyr(mineralised_370) - 1)
+
+# Calculate cell area
+cell_area <- cellSize(mineralised_585, unit = "m")
+
+# Extract time series for each scenario
+df_585 <- extract_ts(mineralised_585, mineralised_585_std, "SSP585", years, cell_area)
+df_370 <- extract_ts(mineralised_370, mineralised_370_std, "SSP370", years, cell_area)
+df_245 <- extract_ts(mineralised_245, mineralised_245_std, "SSP245", years, cell_area)
+df_126 <- extract_ts(mineralised_126, mineralised_126_std, "SSP126", years, cell_area)
+
+# Combine all data
+df_all <- bind_rows(df_585, df_370, df_245, df_126)
+tail(df_585)
+
+##############
+# convert in g/m2
+df_all <- df_all %>%
+  mutate(
+    Mean = Mean * 1000,
+    SD   = SD * 1000
+  )
+
+# Function to compute anomalies relative to 1880-1900
+compute_anomaly <- function(df) {
+  # Calculate baseline (1880-1900) - changed from 1860-1900 to match your description
+  ref <- df %>%
+    filter(Year >= 1990, Year <= 2010)  # or 1860-1900 if you prefer
+  
+  # Calculate reference period statistics
+  ref_mean <- mean(ref$Mean, na.rm = TRUE)
+  ref_std <- mean(ref$SD, na.rm = TRUE)
+  
+  # Compute anomalies
+  df %>%
+    mutate(
+      Mean_anom = Mean - ref_mean,
+      # Subtract reference period standard deviation
+      SD_anom = SD - ref_std
+    )
+}
+
+# Apply anomaly calculation
+df_all_anom <- df_all %>%
+  group_by(SSP) %>%
+  group_modify(~ compute_anomaly(.)) %>%
+  ungroup()
+
+# Add period column (before/after 2015)
+df_all_anom <- df_all_anom %>%
+  mutate(Period = ifelse(Year < 2015, "Before 2015", "After 2015"))
+
+df_all_anom <- df_all_anom %>%
+  arrange(SSP, Year) %>%
+  group_by(SSP) %>%
+  mutate(
+    Rolling_Mean_anom = rollapply(
+      Mean_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    ),
+    Rolling_SD_anom = rollapply(
+      SD_anom, width = 20, FUN = mean,
+      align = "center", fill = NA, na.rm = TRUE
+    )
+  ) %>%
+  ungroup() 
+
+
+df_all_anom <- df_all_anom %>%
+  mutate(
+    SSP = recode(
+      SSP,
+      "SSP126" = "SSP1-2.6",
+      "SSP245" = "SSP2-4.5",
+      "SSP370" = "SSP3-7.0",
+      "SSP585" = "SSP5-8.5"
+    )
+  )
+
+ssp_colors <- c(
+  "SSP3-7.0" = "#D73027",
+  "SSP5-8.5" = "#7B3294",
+  "SSP2-4.5" = "orange",
+  "SSP1-2.6" = "blue"
+)
+
+
+# Create the plot
+ggplot(df_all_anom, aes(x = Year, y = Mean_anom, group = SSP)) +
+  
+  # Before 2015: Black lines & grey ribbons
+  geom_line(data = filter(df_all_anom, Period == "Before 2015"), 
+            color = "black", linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "Before 2015"),
+  #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom),
+  #          fill = "grey", alpha = 0.2) +
+  
+  # After 2015: Colored lines & ribbons
+  geom_line(data = filter(df_all_anom, Period == "After 2015"),
+            aes(color = SSP), linewidth = 0.8) +
+  #geom_ribbon(data = filter(df_all_anom, Period == "After 2015"),
+  #           aes(ymin = Mean_anom - SD_anom, ymax = Mean_anom + SD_anom, fill = SSP),
+  #          alpha = 0.15) +
+  
+  # Rolling Mean before 2015 (Black line)
+  geom_line(data = filter(df_all_anom, Year < 2015),
+            aes(y = Rolling_Mean_anom), color = "black", 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling Mean after 2015 (Colored lines)
+  geom_line(data = filter(df_all_anom, Year >= 2015),
+            aes(y = Rolling_Mean_anom, color = SSP), 
+            linewidth = 1.2, linetype = "solid") +
+  
+  # Rolling STD before 2015 (Grey ribbon)
+  geom_ribbon(data = filter(df_all_anom, Year < 2015),
+              aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                  ymax = Rolling_Mean_anom + Rolling_SD_anom),
+              fill = "grey", alpha = 0.15) +
+  
+  # Rolling STD after 2015 (Colored ribbons) - COMMENTED OUT as in your original
+  geom_ribbon(data = filter(df_all_anom, Year >= 2015),
+              aes(ymin = Rolling_Mean_anom - Rolling_SD_anom, 
+                  ymax = Rolling_Mean_anom + Rolling_SD_anom, 
+                  fill = SSP),
+              alpha = 0.15) +
+  
+  # Vertical line for 2015
+  geom_vline(xintercept = 2015, linetype = "dashed", color = "black") +
+  
+  # Labels and title - UPDATED for your nitrogen data
+  labs(x = "Year", 
+       y = "Mineralised N [Pg]", 
+       color = "SSP Scenario", 
+       fill = "SSP Scenario") +
+  
+  # Color scales
+  scale_color_manual(values = ssp_colors) +
+  scale_fill_manual(values = ssp_colors) +
+  
+  # Theme settings
+  theme_minimal() +
+  theme(
+    legend.position = "bottom",
+    axis.text = element_text(size = 10),
+    axis.title = element_text(size = 10)
+  )
+
+library(dplyr)
+
+
+
+
+## spatial plotting
+
+## plot thawed nitrogen maps
+# figures 1 a and b
+
+library(terra)
+library(ggplot2)
+library(dplyr)
+library(RColorBrewer)
+library(here)
+library(sf)
+library(viridis)
+library(rnaturalearth)
+library(raster)
+library(rnaturalearthdata)
+library(ggspatial)
+library(tidyr)
+library(viridis)
+
+
+
+# Fig 1a and b)
+
+# Load the NetCDF file
+thawedN <- rast("arctic_mineralised_N_585_3m_lim.tif")  # replace with your actual file name
+
+# Extract years from names if necessary
+years <- 1850:2099  # adjust if needed
+names(thawedN) <- paste0("Y", years)
+
+# Subset for each time slice
+thawedN_1880_1900 <- thawedN[[which(years %in% 1880:1900)]]
+thawedN_2000_2020 <- thawedN[[which(years %in% 2000:2019)]]
+thawedN_2080_2100 <- thawedN[[which(years %in% 2080:2099)]]
+
+
+# Compute mean across years
+mean_1880_1900 <- mean(thawedN_1880_1900, na.rm = TRUE)
+mean_2000_2020 <- mean(thawedN_2000_2020, na.rm = TRUE)
+mean_2080_2100 <- mean(thawedN_2080_2100, na.rm = TRUE)
+# increase in soil N due to permafrost thaw: 
+thawedN_increase<-mean_2080_2100-mean_2000_2020
+
+df_plot <- function(r, period) {
+  df <- as.data.frame(r, xy = TRUE)
+  names(df)[3] <- "thawed_N"
+  df$Period <- period
+  return(df)
+}
+
+
+df_1880 <- df_plot(mean_1880_1900, "1880–1900")
+df_2000 <- df_plot(mean_2000_2020, "2000–2020")
+df_2080 <- df_plot(mean_2080_2100, "2080–2100")
+
+
+
+## fig 2 a)
+mean_thawed_N<- mean(thawedN_increase, na.rm = TRUE)
+mean_thawed_N<-mean_thawed_N/90
+# in g / m2
+mean_thawed_N<-mean_thawed_N*1000
+df_thawedN<-df_plot(mean_thawed_N, "2080–2100")
+
+## for a flat circular projection
+# Step 1: Filter the data to include only the Arctic region
+arctic_df <- subset(df_thawedN)
+
+# Step 2: Convert the filtered data to an sf object
+arctic_sf <- st_as_sf(arctic_df, coords = c("x", "y"), crs = 4326)  # WGS84
+
+# Step 3: Define the LAEA projection centered on the North Pole
+laea_crs <- "+proj=laea +lat_0=90 +lon_0=30 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+
+# Step 4: Reproject the data into the LAEA projection
+arctic_sf_laea <- st_transform(arctic_sf, crs = laea_crs)
+bbox <- st_bbox(arctic_sf_laea)
+print(bbox)
+# Define custom limits for the plot
+xlim <- c(-4000000, 4000000)  # Adjust these values based on your data
+ylim <- c(-4000000, 4000000)  # Adjust these values based on your data
+coastlines <- ne_coastline(scale = "medium", returnclass = "sf")
+summary(arctic_sf_laea$thawed_N)
+# Step 5: Reproject the coastlines to match the LAEA projection
+coastlines_laea <- st_transform(coastlines, crs = laea_crs)
+arctic_sf_laea <- arctic_sf_laea[!is.na(arctic_sf_laea$thawed_N), ]
+# Step 6: Create the plot with the LAEA projection
+ggplot() +
+  geom_sf(data = arctic_sf_laea, aes(color = thawed_N), size = 0.1) +
+  scale_color_gradientn(
+    colours = c("navy", "#abd9e9", "orange"),
+    values = scales::rescale(
+      c(min(arctic_sf_laea$thawed_N, na.rm = TRUE),
+        median(arctic_sf_laea$thawed_N, na.rm = TRUE),
+        max(arctic_sf_laea$thawed_N, na.rm = TRUE))
+    ),
+    name = expression("N [g m"^{-2}*" yr"^{-1}*"]")  )+
+  geom_sf(data = coastlines_laea, color = "black", size = 0.1) +  
+  coord_sf(crs = laea_crs, xlim = xlim, ylim = ylim) +  
+  theme_minimal() +
+  theme(legend.position = "right", 
+        #panel.grid=element_blank()
+  ) +  
+  labs(
+    x = "", y = "",
+    #title="Yearly increase in mineralised soil nitrogen, 1880 - 2100",
+    #subtitle="SSP 5-8.5"
+  )
+
+
+ggplot() +
+  geom_sf(
+    data = arctic_sf_laea,
+    aes(color = thawed_N),
+    size = 0.1
+  ) +
+  scale_color_gradient2(
+    low = "#3B4CC0",    # softened blue
+    mid = "#EAEAEA",    # neutral light grey
+    high = "#F1A340",   # softened orange
+    limits = c(min(arctic_sf_laea$thawed_N, na.rm = TRUE), max(arctic_sf_laea$thawed_N, na.rm = TRUE)),
+    name = expression(N~"["*g~m^{-2}~yr^{-1}*"]")
+  ) +
+  geom_sf(
+    data = coastlines_laea,
+    color = "black",
+    size = 0.1
+  ) +
+  coord_sf(
+    crs = laea_crs,
+    xlim = xlim,
+    ylim = ylim
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "right"
+  ) +
+  labs(
+    x = "Longitude",
+    y = "Latitude"
+  )
+
+
+

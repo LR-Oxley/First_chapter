@@ -1,0 +1,27 @@
+{
+    "id": "B7A15FC1",
+    "path": "~/slurm_try/first_step.R",
+    "project_path": "first_step.R",
+    "type": "r_source",
+    "hash": "2082810360",
+    "contents": "",
+    "dirty": false,
+    "created": 1768843237872.0,
+    "source_on_save": false,
+    "relative_order": 9,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "149,117",
+        "scrollLine": "130"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1769177713,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1769177713217,
+    "read_only": false,
+    "read_only_alternatives": []
+}
