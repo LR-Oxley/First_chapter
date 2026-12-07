@@ -3,7 +3,7 @@
 # present day (1995-2014, last 20 years of the historical run) and 2080-2099 per SSP,
 # each the mean across the models of that SSP; 2080-2099 optionally relative to
 # present day (map_mode). All multi-panel figures are labelled (a), (b), (c), ...
-# Main-text figure 5 (section 5): (a) present day | (b)-(d) anomaly SSP1-2.6, SSP3-7.0, SSP5-8.5,
+# Figure "Fig5_Ninorg_maps" (section 5, now an additional figure): (a) present day | (b)-(d) anomaly SSP1-2.6, SSP3-7.0, SSP5-8.5,
 # with latitude/longitude labels in panel (a); present day in cividis (capped at the 98th percentile),
 # changes in inferno. Also saved: the map data (Fig4_map_data.rds) for the combined Figure 4
 # and the supplementary figure FigS_Ninorg_pd_SSP245, both drawn by analysis_csv_models.R
@@ -11,6 +11,9 @@
 # Input (mineralisation model, write_yearly_rasters = TRUE), per run:
 #   <base_dir>/<model>_2perc_baseline/yearly_nc_<ssp>/
 #       arctic_total_inorg_N_monthly_w_temp_sm_<ssp>_<year>.nc   12 months, kg N m-2 month-1
+#
+# Output: tables, map data (.rds) and GeoTIFFs in analysis/N_inorg_change_maps/,
+#         figures in graphs/additional_graphs/N_inorg_change_maps/
 #
 # Run on the cluster:  sbatch slurm/maps.sh
 # ============================================================
@@ -28,7 +31,8 @@ source("R_scripts/plot_style.R")       # theme_paper(), save_paper(), panel_tags
 # Settings
 # ------------------------------------------------------------
 base_dir <- main_runs_dir
-out_dir  <- "inorg_maps"
+out_dir  <- analysis_folder("N_inorg_change_maps")   # tables and map data: analysis/N_inorg_change_maps
+tif_dir  <- file.path(out_dir, "geotiff")             # multi-model maps as GeoTIFF
 domain_file <- file.path(thaw_data_dir, "arctic_total_thawed_126_60N_Nor.nc")   # any thaw-script output (land mask)
 
 ssp_labels <- c("126" = "SSP1-2.6", "245" = "SSP2-4.5", "370" = "SSP3-7.0", "585" = "SSP5-8.5")
@@ -58,7 +62,7 @@ fig4_map_file <- "Fig4_map_data.rds"
 
 n_cores <- as.integer(Sys.getenv("SLURM_CPUS_PER_TASK", "1"))
 terraOptions(tempdir = Sys.getenv("TMPDIR", tempdir()), progress = 0)
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(tif_dir, recursive = TRUE, showWarnings = FALSE)
 
 
 # ------------------------------------------------------------
@@ -128,21 +132,23 @@ for (s in names(ssp_labels)) {
   fut  <- lapply(runs_s, change)
   present_mm[[ssp_labels[[s]]]] <- mm_mean(pres)
   future_mm[[ssp_labels[[s]]]]  <- mm_mean(fut)
-  writeRaster(mm_mean(pres), file.path(out_dir, sprintf("map_Ninorg_present_%s_mean.tif", s)), overwrite = TRUE)
-  writeRaster(mm_sd(pres),   file.path(out_dir, sprintf("map_Ninorg_present_%s_sd.tif", s)),   overwrite = TRUE)
-  writeRaster(mm_mean(fut),  file.path(out_dir, sprintf("map_Ninorg_2080_2099_%s_%s_mean.tif", map_mode, s)), overwrite = TRUE)
-  writeRaster(mm_sd(fut),    file.path(out_dir, sprintf("map_Ninorg_2080_2099_%s_%s_sd.tif", map_mode, s)),   overwrite = TRUE)
-  writeRaster(mm_min(pres),  file.path(out_dir, sprintf("map_Ninorg_present_%s_min.tif", s)),  overwrite = TRUE)
-  writeRaster(mm_max(pres),  file.path(out_dir, sprintf("map_Ninorg_present_%s_max.tif", s)),  overwrite = TRUE)
-  writeRaster(mm_min(fut),   file.path(out_dir, sprintf("map_Ninorg_2080_2099_%s_%s_min.tif", map_mode, s)), overwrite = TRUE)
-  writeRaster(mm_max(fut),   file.path(out_dir, sprintf("map_Ninorg_2080_2099_%s_%s_max.tif", map_mode, s)), overwrite = TRUE)
+  writeRaster(mm_mean(pres), file.path(tif_dir, sprintf("map_Ninorg_present_%s_mean.tif", s)), overwrite = TRUE)
+  writeRaster(mm_sd(pres),   file.path(tif_dir, sprintf("map_Ninorg_present_%s_sd.tif", s)),   overwrite = TRUE)
+  writeRaster(mm_mean(fut),  file.path(tif_dir, sprintf("map_Ninorg_2080_2099_%s_%s_mean.tif", map_mode, s)), overwrite = TRUE)
+  writeRaster(mm_sd(fut),    file.path(tif_dir, sprintf("map_Ninorg_2080_2099_%s_%s_sd.tif", map_mode, s)),   overwrite = TRUE)
+  writeRaster(mm_min(pres),  file.path(tif_dir, sprintf("map_Ninorg_present_%s_min.tif", s)),  overwrite = TRUE)
+  writeRaster(mm_max(pres),  file.path(tif_dir, sprintf("map_Ninorg_present_%s_max.tif", s)),  overwrite = TRUE)
+  writeRaster(mm_min(fut),   file.path(tif_dir, sprintf("map_Ninorg_2080_2099_%s_%s_min.tif", map_mode, s)), overwrite = TRUE)
+  writeRaster(mm_max(fut),   file.path(tif_dir, sprintf("map_Ninorg_2080_2099_%s_%s_max.tif", map_mode, s)), overwrite = TRUE)
 }
 
 # ------------------------------------------------------------
 # 3. Figures: same style as the N_thaw maps
 #    (polar stereographic, 25 km grid, compact theme, legend right)
 # ------------------------------------------------------------
-fig_dir <- "analysis_N_inorg"
+# all figures of this script are additional (the maps of the paper, Figure 4 and
+# FigS_Ninorg_pd_SSP245, are drawn by analysis_csv_models.R from the map data saved below)
+fig_dir <- extra_fig_folder("N_inorg_change_maps")
 dir.create(file.path(fig_dir, "single"), recursive = TRUE, showWarnings = FALSE)
 
 polar_crs <- "+proj=stere +lat_0=90 +lat_ts=71 +lon_0=0 +datum=WGS84 +units=m"
@@ -205,7 +211,7 @@ d_fut  <- bind_rows(lapply(ssp_order, function(s) to_polar_df(future_mm[[ssp_lab
   mutate(panel = factor(panel, levels = ssp_labels[ssp_order]))
 
 # keep the plot data, so the figures can be re-drawn locally without rerunning the job
-saveRDS(list(d_pres = d_pres, d_fut = d_fut), file.path(fig_dir, paste0("map_Ninorg_plotdata_", map_mode, ".rds")))
+saveRDS(list(d_pres = d_pres, d_fut = d_fut), file.path(out_dir, paste0("map_Ninorg_plotdata_", map_mode, ".rds")))
 
 # ---- colour scales: inferno, no upper limit ----
 rate_lab <- expression(N[inorg] ~ "(g N m"^-2 * " yr"^-1 * ")")
@@ -283,7 +289,7 @@ pair_max   <- max(sapply(d_pair, function(d) max(d$value, na.rm = TRUE)))
 pair_scale <- scale_fill_viridis_c(option = "inferno", direction = -1, name = rate_lab,
                                    limits = c(0, pair_max), oob = scales::squish)
 
-saveRDS(d_pair, file.path(fig_dir, "map_Ninorg_present_future_plotdata.rds"))
+saveRDS(d_pair, file.path(out_dir, "map_Ninorg_present_future_plotdata.rds"))
 
 for (tag in names(d_pair)) {
   save_paper(pair_plot(d_pair[[tag]], pair_scale),
@@ -427,8 +433,8 @@ if (length(runs_245) > 0) {
 
 # map data for Figure 4 and FigS_Ninorg_pd_SSP245; read by analysis_csv_models.R,
 # which therefore runs after this script
-saveRDS(map_data, file.path(fig_dir, fig4_map_file))
-cat("Map data saved to", file.path(fig_dir, fig4_map_file), "\n")
+saveRDS(map_data, file.path(out_dir, fig4_map_file))
+cat("Map data saved to", file.path(out_dir, fig4_map_file), "\n")
 
 w_pd <- cellSize(pd_all, mask = TRUE, unit = "m")
 cat("\nPresent-day N_inorg (", pd[1], "-", pd[2], "), all models, pan-Arctic mean: ",
@@ -457,4 +463,4 @@ print(map_numbers, row.names = FALSE)
 write.csv(run_means,   file.path(out_dir, "Ninorg_map_numbers_per_model.csv"), row.names = FALSE)
 write.csv(map_numbers, file.path(out_dir, "Ninorg_map_numbers.csv"),           row.names = FALSE)
 
-cat("Done. Maps in", fig_dir, "| GeoTIFFs in", out_dir, "\n")
+cat("Done. Maps in", fig_dir, "| tables and map data in", out_dir, "| GeoTIFFs in", tif_dir, "\n")

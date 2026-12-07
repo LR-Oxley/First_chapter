@@ -58,8 +58,11 @@ stop_fraction     <- 0.001    # stop once 99.9 % of the net pool is mineralised
 report_levels     <- c(0.50, 0.90, 0.95)
 map_horizons      <- c(2200, 2500, 3000, 5000)   # calendar years for maps
 
+# tables and rasters stay with the model run (read by analysis_spinout.R and
+# N_mass_balance_models.R); the check figures go to graphs/additional_graphs/organic_N_spinout
 spin_dir <- file.path(out_dir, paste0("spinout_", ssp))
 dir.create(spin_dir, recursive = TRUE, showWarnings = FALSE)
+spin_fig_dir <- extra_fig_folder("organic_N_spinout")
 
 last_year   <- max(simulation_years)
 cycle_years <- (last_year - recycle_n_years + 1):last_year
@@ -273,7 +276,7 @@ p_rem <- ggplot(spin_df, aes(Year, 100 * remaining_frac_net)) +
   geom_hline(yintercept = 100 * (1 - report_levels), linetype = "dotted", colour = "grey50") +
   theme_bw() +
   labs(x = "Year", y = expression(N[thaw*","*org] ~ "remaining [% of 2099 pool]"))
-ggsave(file.path(spin_dir, paste0("spinout_remaining_", ssp, "_", run, ".pdf")),
+ggsave(file.path(spin_fig_dir, paste0("spinout_remaining_", ssp, "_", run, ".pdf")),
        p_rem, width = 8.5, height = 6, dpi = 300)
 print(p_rem)
 
@@ -282,7 +285,7 @@ p_flux <- ggplot(filter(spin_df, years_after > 0), aes(Year, 1000 * mineralised_
   theme_bw() +
   labs(title = paste0("SSP", ssp, ", ", run, ": mineralisation of the remaining organic N"),
        x = "Year", y = expression(N[min] ~ "(Tg N yr"^{-1}*")"))
-ggsave(file.path(spin_dir, paste0("spinout_flux_", ssp, "_", run, ".png")),
+ggsave(file.path(spin_fig_dir, paste0("spinout_flux_", ssp, "_", run, ".png")),
        p_flux, width = 8.5, height = 6, dpi = 300)
 print(p_flux)
 
@@ -310,4 +313,4 @@ if (length(map_list) > 0) {
   if (interactive()) plot(rem_maps, range = c(0, 1))
 }
 
-cat("Spin-out outputs written to", spin_dir, "\n")
+cat("Spin-out outputs written to", spin_dir, "| figures in", spin_fig_dir, "\n")

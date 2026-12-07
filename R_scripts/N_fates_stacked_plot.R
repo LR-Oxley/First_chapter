@@ -22,7 +22,8 @@
 # Numbers for the text: mean [min, max] across models. Present-day / historical
 # values: each model first averaged over its SSPs, then one value for all SSPs.
 #
-# Outputs (in out_dir):
+# Outputs: tables in analysis/N_mass_balance_models; figures in graphs/main_text (Fig_N_fate_PgN,
+# Figure 5) and graphs/additional_graphs/N_mass_balance_models (all others):
 #   N_mass_balance_per_model.csv                 annual values per model, Pg N
 #   N_mass_balance_check_per_model.csv           drift statistics per SSP and model
 #   N_thawed_share_for_text.csv                  numbers for the text, mean [min, max]
@@ -71,8 +72,8 @@ base_dir <- main_runs_dir
 run_dir  <- function(m) file.path(base_dir, paste0(m, "_2perc_baseline"))
 diag_fmt <- "arctic_monthly_diagnostics_w_temp%s_1850_2100.csv"   # %s = SSP
 
-out_dir <- file.path("N_mass_balance_models")
-dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+out_dir   <- analysis_folder("N_mass_balance_models")   # tables: analysis/N_mass_balance_models
+extra_dir <- extra_fig_folder("N_mass_balance_models")  # additional figures
 
 # TRUE: skip SSPs for which not all models have finished
 require_complete <- TRUE
@@ -410,12 +411,12 @@ for (v in names(fig_versions)) {
   
   fig <- plot_mb(d, unit, smooth)
   print(fig$plot)
-  save_paper(fig$plot, file.path(out_dir, paste0("Fig_N_mass_balance_", v, "_", ssp_tag)),
+  save_paper(fig$plot, file.path(extra_dir, paste0("Fig_N_mass_balance_", v, "_", ssp_tag)),
              width = fig$size[1], height = fig$size[2])
   cat("Saved", v, "\n")
 }
 
-cat("\nDone. Outputs in", out_dir, "\n")
+cat("\nMass-balance check done. Tables in", out_dir, "\n")
 # ============================================================
 # 10. Combined figure: N fate 1850-2099 for all SSPs, and for
 #     SSP1-2.6 (spin_ssps) continued beyond 2099 with the organic N spin-out
@@ -675,8 +676,8 @@ if (make_combined) {
     if (length(ext_ssps) > 0) {
       p_ext <- plot_fate(ext_ssps)
       print(p_ext)
-      save_paper(p_ext, file.path(out_dir, paste0("Fig_N_fate_with_spinout_", unit, "_",
-                                                  paste(ext_ssps, collapse = "_"))),
+      save_paper(p_ext, file.path(extra_dir, paste0("Fig_N_fate_with_spinout_", unit, "_",
+                                                    paste(ext_ssps, collapse = "_"))),
                  width = 15, height = 7)
     }
     
@@ -684,11 +685,11 @@ if (make_combined) {
     if (length(other_ssps) > 0) {
       p_oth <- plot_fate(other_ssps)
       print(p_oth)
-      save_paper(p_oth, file.path(out_dir, paste0("Fig_N_fate_", unit, "_",
-                                                  paste(other_ssps, collapse = "_"))),
+      save_paper(p_oth, file.path(extra_dir, paste0("Fig_N_fate_", unit, "_",
+                                                    paste(other_ssps, collapse = "_"))),
                  width = 15, height = 6)
       for (s in other_ssps) {
-        save_paper(plot_fate(s), file.path(out_dir, paste0("Fig_N_fate_", unit, "_", s)),
+        save_paper(plot_fate(s), file.path(extra_dir, paste0("Fig_N_fate_", unit, "_", s)),
                    width = 8.5, height = 6)
       }
     }
@@ -700,7 +701,8 @@ if (make_combined) {
         plot_layout(guides = "collect") &
         theme(legend.position = "bottom")
       print(p_paper)
-      save_paper(p_paper, file.path(out_dir, paper_fig_names[[unit]]),
+      paper_dir <- if (unit == "PgN") fig_main_dir else extra_dir          # main text: Pg N (Figure 5); % version: additional
+      save_paper(p_paper, file.path(paper_dir, paper_fig_names[[unit]]),
                  width = paper_fig_size[["width"]], height = paper_fig_size[["height"]], png = TRUE)
     }
     
@@ -708,7 +710,7 @@ if (make_combined) {
     #     of them. The spin-out version only adds width on the right (factor 1 + post_frac),
     #     so it can be placed over the 1850-2099 version (aligned top left, same scale).
     if (make_slide_figs) {
-      slide_dir  <- file.path(out_dir, "slides")
+      slide_dir  <- file.path(extra_dir, "slides")
       dir.create(slide_dir, showWarnings = FALSE)
       x_end_ext  <- x_of(last_year + t_max)
       ext_factor <- (x_end_ext - first_year) / (last_year - first_year)      # width of spin-out version
@@ -789,3 +791,5 @@ if (make_combined) {
     cat("Saved combined figures (", unit, ")\n")
   }
 }
+
+cat("\nDone. Tables in", out_dir, "| paper figure in", fig_main_dir, "| other figures in", extra_dir, "\n")

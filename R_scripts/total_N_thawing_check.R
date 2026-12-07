@@ -29,7 +29,7 @@
 #   input_data/TN_30deg_corr.nc                         soil organic N stock N_org, 0-3 m (kg N m-2)
 #   input_data/LC_60deg.nc                              MODIS land-cover classes (IGBP)
 #
-# Output (N_thaw_check/):
+# Output (analysis/N_thaw_check/):
 #   N_AL_check_per_model_<ssp>.csv    N_AL (Pg N) per model and case
 #   N_AL_check_summary_<ssp>.csv      multi-model mean [min, max]
 #
@@ -59,8 +59,7 @@ esa_path         <- "input_data/ESA_ALD_files/ESA_ALD_present_day.nc"
 present_period <- c(1995, 2014)          # present day, as in the other scripts (last 20 years of the historical run)
 first_year     <- 1850
 
-out_dir <- "N_thaw_check"
-dir.create(out_dir, showWarnings = FALSE)
+out_dir <- analysis_folder("N_thaw_check")   # tables: analysis/N_thaw_check
 
 # Soil organic N stock N_org (0-3 m, kg N m-2) and land cover (60-90 N)
 common_extent <- ext(-179.95, 179.95, 60, 90)

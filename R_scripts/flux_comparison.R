@@ -29,7 +29,9 @@
 # (setting future_method = "add_change"), so the difference between the
 # present-day and future bars equals the model change.
 #
-# Outputs (in out_dir):
+# Outputs: tables in analysis/flux_comparison, figures in graphs/
+#   (main text: N_flux_comparison_by_biome_Tg_yr; supplement: N_flux_comparison_by_biome_g_m2_yr;
+#    all others in graphs/additional_graphs/flux_comparison)
 #   Figure 1: pan-Arctic comparison          N_flux_comparison_pan_arctic_<unit>.png/.pdf
 #   Figure 2: comparison split by biome, two versions (choose in Step 1):
 #     "contribution": biome contribution to the pan-Arctic flux
@@ -78,8 +80,10 @@ source("R_scripts/plot_style.R")       # ssp_colors
 # ------------------------------------------------------------
 
 # folders
-out_dir <- file.path("diagnostic_csv_analysis_biome")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+out_dir   <- analysis_folder("flux_comparison")    # tables (and the cache): analysis/flux_comparison
+extra_dir <- extra_fig_folder("flux_comparison")   # additional figures
+# folder of each Figure 2 version (file-name tag): main text, supplement, or additional
+fig2_dir <- function(tag) switch(tag, Tg_yr = fig_main_dir, g_m2_yr = fig_supp_dir, extra_dir)
 
 # cache for the loaded tables (Steps 4-5)
 cache_dir     <- file.path(out_dir, "cache")
@@ -907,9 +911,9 @@ for (u in units) {
           legend.text  = element_text(size = axis_pt),
           legend.position = "bottom")
   
-  ggsave(file.path(out_dir, paste0("N_flux_comparison_pan_arctic_", u, ".png")), fig1,
+  ggsave(file.path(extra_dir, paste0("N_flux_comparison_pan_arctic_", u, ".png")), fig1,
          width = fig_width_cm, height = fig_height_cm, units = "cm", dpi = fig_dpi)
-  ggsave(file.path(out_dir, paste0("N_flux_comparison_pan_arctic_", u, ".pdf")), fig1,
+  ggsave(file.path(extra_dir, paste0("N_flux_comparison_pan_arctic_", u, ".pdf")), fig1,
          width = fig_width_cm, height = fig_height_cm, units = "cm", dpi = fig_dpi)
   print(fig1)
 }
@@ -1116,9 +1120,9 @@ for (job in fig2_jobs) {
           legend.box.margin = margin(t = -6),
           legend.margin     = margin(0, 0, 0, 0))
   
-  ggsave(file.path(out_dir, paste0("N_flux_comparison_by_biome_", tag, ".png")), fig2,
+  ggsave(file.path(fig2_dir(tag), paste0("N_flux_comparison_by_biome_", tag, ".png")), fig2,
          width = fig_width_cm, height = fig_height_cm, units = "cm", dpi = fig_dpi)
-  ggsave(file.path(out_dir, paste0("N_flux_comparison_by_biome_", tag, ".pdf")), fig2,
+  ggsave(file.path(fig2_dir(tag), paste0("N_flux_comparison_by_biome_", tag, ".pdf")), fig2,
          width = fig_width_cm, height = fig_height_cm, units = "cm", dpi = fig_dpi)
   print(fig2)
 }
@@ -1127,4 +1131,4 @@ for (job in fig2_jobs) {
 # ------------------------------------------------------------
 # Step 13: done
 # ------------------------------------------------------------
-cat("\nDone. Outputs in", out_dir, "\n")
+cat("\nDone. Tables in", out_dir, "| figures in", fig_main_dir, ",", fig_supp_dir, "and", extra_dir, "\n")

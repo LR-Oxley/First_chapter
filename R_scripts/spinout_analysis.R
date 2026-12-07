@@ -21,7 +21,7 @@
 # have different lengths. After a run has stopped, its last value is
 # carried forward (< 0.1 % of its 2099 pool, negligible for the mean).
 #
-# Outputs (in out_dir):
+# Outputs: tables in analysis/analysis_spinout, figures in graphs/additional_graphs/analysis_spinout:
 #   spinout_mean_per_ssp.csv           annual mean curve per SSP
 #   spinout_times_per_model.csv        years to 50/90/95 % per model
 #   spinout_times_mean.csv             same, mean [min, max] and from the mean curve
@@ -49,8 +49,8 @@ run_dir  <- function(m) file.path(base_dir, paste0(m, "_2perc_baseline"))
 spin_file <- function(s, m) file.path(run_dir(m), paste0("spinout_", s),
                                       paste0("spinout_remaining_organic_N_", s, "_", m, ".csv"))
 
-out_dir <- file.path(base_dir, "spinout_mean")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+out_dir   <- analysis_folder("analysis_spinout")    # tables: analysis/analysis_spinout
+extra_dir <- extra_fig_folder("analysis_spinout")   # figures (not in the paper)
 
 ssps <- c("126")                  # spin-out runs exist for SSP1-2.6 only
 ssp_labels <- c("126" = "SSP1-2.6", "245" = "SSP2-4.5", "370" = "SSP3-7.0", "585" = "SSP5-8.5")
@@ -220,9 +220,9 @@ p_pg  <- spin_plot("remaining_Pg", c("remaining_Pg_min", "remaining_Pg_max"),
                    expression(N[thaw*","*org] ~ "remaining [Pg N]"))
 p_flx <- spin_plot("mineralised_Tg_yr", NULL, expression(N[min] ~ "(Tg N yr"^{-1}*")"))
 
-save_paper(p_pct, file.path(out_dir, "Fig_spinout_remaining_mean"),     width = 8.5, height = 6)
-save_paper(p_pg,  file.path(out_dir, "Fig_spinout_remaining_mean_PgN"), width = 8.5, height = 6)
-save_paper(p_flx, file.path(out_dir, "Fig_spinout_flux_mean"),          width = 8.5, height = 6)
+save_paper(p_pct, file.path(extra_dir, "Fig_spinout_remaining_mean"),     width = 8.5, height = 6)
+save_paper(p_pg,  file.path(extra_dir, "Fig_spinout_remaining_mean_PgN"), width = 8.5, height = 6)
+save_paper(p_flx, file.path(extra_dir, "Fig_spinout_flux_mean"),          width = 8.5, height = 6)
 print(p_pct)
 
-cat("\nDone. Outputs in", out_dir, "\n")
+cat("\nDone. Tables in", out_dir, "| figures in", extra_dir, "\n")

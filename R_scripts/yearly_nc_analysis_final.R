@@ -13,14 +13,14 @@
 #   <main_runs_dir>/<model>_2perc_baseline/arctic_monthly_diagnostics_w_temp<ssp>_1850_2100.csv
 #   SSP1-2.6, SSP2-4.5: Nor, MRI, MIROC6, FGOALS
 #   SSP3-7.0, SSP5-8.5: Nor, MRI, MIROC6, FGOALS, E3SM
-#   analysis_N_inorg/Fig4_map_data.rds   map data, written by N_inorg_change_maps.R
-#                                        (run that script first)
+#   analysis/N_inorg_change_maps/Fig4_map_data.rds   map data, written by N_inorg_change_maps.R
+#                                                     (run that script first)
 #
-# Figures (in out_dir, PDF + PNG, saved at their printed size):
-#   main text
+# Figures (PDF + PNG, saved at their printed size):
+#   main text (graphs/main_text)
 #     Fig4_Ninorg_with_maps_anomaly       (a) cumulative N_inorg, (b) N_inorg per m2,
 #                                         (c) present-day map, (d)-(f) change maps
-#   supplement
+#   supplement (graphs/supplementary)
 #     FigS_Ninorg_pd_SSP245               (a) present-day map, (b) change under SSP2-4.5
 #     FigS_Ninorg_components_per_m2_anomaly  (a) N_min, (b) N_thaw,inorg per m2
 #     FigS_Nthaw_inorg_per_m2_models_by_SSP_anomaly  N_thaw,inorg per model, one panel per SSP
@@ -28,7 +28,7 @@
 #     FigS_xi_env_anomaly                 (a) xi_env time series, (b) seasonal cycle
 #   (Fig_temp_attribution_timeseries_annual is made by its own script)
 #
-# Tables (csv, in out_dir): annual values per model, the plotted series,
+# Tables (csv, in analysis/analysis_csv_models): annual values per model, the plotted series,
 # numbers for the text, bookkeeping check.
 #
 # Steps:
@@ -56,8 +56,8 @@ source("R_scripts/plot_style.R")       # ssp_colors, theme_paper(), plot_diag(),
 base_dir <- main_runs_dir
 run_dir  <- function(m) file.path(base_dir, paste0(m, "_2perc_baseline"))
 
-out_dir <- file.path("diagnostic_csv_analysis_models_latest")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+out_dir <- analysis_folder("analysis_csv_models")   # tables: analysis/analysis_csv_models
+# figures: main text -> fig_main_dir, supplement -> fig_supp_dir (config.R)
 
 csv_fmt <- "arctic_monthly_diagnostics_w_temp%s_1850_2100.csv"   # %s = SSP code
 
@@ -127,7 +127,7 @@ domain_file    <- file.path(thaw_data_dir, "arctic_total_thawed_126_60N_Nor.nc")
 domain_area_m2 <- NULL                  # or a number to skip reading the raster
 
 # maps (from N_inorg_change_maps.R)
-fig4_map_file <- file.path("analysis_N_inorg", "Fig4_map_data.rds")
+fig4_map_file <- file.path(analysis_dir, "N_inorg_change_maps", "Fig4_map_data.rds")
 latlon_bold   <- TRUE                   # latitude/longitude labels on the present-day maps
 latlon_colour <- "grey20"
 latlon_box    <- TRUE
@@ -394,10 +394,10 @@ seasonal_xi_plot <- function(with_range = FALSE) {
     guides(colour = guide_legend(nrow = 2), fill = guide_legend(nrow = 2))
 }
 
-# save a paper figure (PDF + PNG) and show it
-save_fig <- function(p, name, size) {
+# save a paper figure (PDF + PNG) in dir (fig_main_dir or fig_supp_dir) and show it
+save_fig <- function(p, name, size, dir = fig_supp_dir) {
   print(p)
-  save_paper(p, file.path(out_dir, name), width = size[1], height = size[2], png = TRUE)
+  save_paper(p, file.path(dir, name), width = size[1], height = size[2], png = TRUE)
   cat("Saved", name, "\n")
 }
 
@@ -476,7 +476,7 @@ if (have_maps) {
           legend.spacing.x  = unit(1, "mm"))
   fig4 <- wrap_elements(full = fig4_ts) / wrap_elements(full = maps_row) +
     plot_layout(heights = c(1.5, 1))
-  save_fig(fig4, paste0("Fig4_Ninorg_with_maps_", ref_tag), size_fig4)
+  save_fig(fig4, paste0("Fig4_Ninorg_with_maps_", ref_tag), size_fig4, dir = fig_main_dir)
 }
 
 # ---- Supplement: (a) present-day map | (b) change under SSP2-4.5 ----
@@ -674,4 +674,4 @@ rates_per_model(pd) %>% group_by(Model) %>% summarise(xi = mean(xi), k_eff = mea
 cat("\n=== Mineralisation rates, 2080-2099 ===\n")
 rates_per_model(fu) %>% group_by(SSP) %>% rate_text() %>% print(width = Inf)
 
-cat("\nDone. Figures and tables in", out_dir, "\n")
+cat("\nDone. Figures in", fig_main_dir, "and", fig_supp_dir, "| tables in", out_dir, "\n")

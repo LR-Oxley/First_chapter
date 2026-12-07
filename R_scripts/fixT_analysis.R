@@ -27,17 +27,17 @@
 # model first; reported as multi-model mean [min, max] across models
 # (SD kept in the csv files). Only models with BOTH runs are used.
 #
-# Outputs (in out_dir):
+# Outputs (tables in analysis/4D_min_fixT_analysis, figures in graphs/):
 #   temp_attribution_annual.csv            annual N_min, N_inorg, N_thaw,inorg, N_thaw,org, k_eff
 #                                          per model and mode
 #   temp_attribution_checks.csv            identical-input checks per model
 #   temp_attribution_periods_per_model.csv period changes, effects, shares per model
 #   temp_attribution_periods.csv           multi-model mean [min, max] (and SD)
 #   temp_attribution_cumulative*.csv       cumulative 2021-2099 attribution
-#   FigS_temp_attribution_anomaly.pdf/.png supplementary figure: annual N_inorg (or N_min)
+#   FigS_temp_attribution_anomaly.pdf/.png supplementary figure (graphs/supplementary): annual N_inorg (or N_min)
 #                                          relative to 1995-2014, transient vs fixT,
 #                                          multi-model mean, panels (a)-(d) = SSPs
-#   with make_extra_figures = TRUE also:
+#   with make_extra_figures = TRUE also (graphs/additional_graphs/4D_min_fixT_analysis):
 #     Fig_temp_attribution_timeseries_20yr.pdf  the same as 20-yr running means
 #     Fig_temp_attribution_share.pdf            temperature share over time
 #
@@ -62,8 +62,8 @@ source("R_scripts/plot_style.R")      # ssp_colors, theme_paper(), save_paper()
 # ------------------------------------------------------------
 dir_transient <- main_runs_dir    # 4D_min_models.R runs:  <model>_2perc_baseline
 dir_fixT      <- fixT_runs_dir    # 4D_min_fixT.R runs:    <model>_2perc_fixT
-out_dir       <- file.path("temp_attribution")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+out_dir       <- analysis_folder("4D_min_fixT_analysis")   # tables: analysis/4D_min_fixT_analysis
+extra_dir     <- extra_fig_folder("4D_min_fixT_analysis")  # additional figures (supplementary figure: fig_supp_dir)
 
 run_folder <- function(model, mode) {
   if (mode == "transient") file.path(dir_transient, paste0(model, "_2perc_baseline"))
@@ -360,13 +360,13 @@ if (nrow(ts) > 0) {
   # ---- supplementary figure: annual values ----
   p_ts_annual <- plot_pair(ts, "transient_anom", "fixT_anom", 0.3)
   print(p_ts_annual)
-  save_paper(p_ts_annual, file.path(out_dir, "FigS_temp_attribution_anomaly"),
+  save_paper(p_ts_annual, file.path(fig_supp_dir, "FigS_temp_attribution_anomaly"),
              width = fig_size_cm[["width"]], height = fig_size_cm[["height"]], png = TRUE)
   
   if (make_extra_figures) {
     # 20-yr running means
     p_ts <- plot_pair(ts %>% filter(!is.na(transient_anom_20)), "transient_anom_20", "fixT_anom_20", 0.5)
-    save_paper(p_ts, file.path(out_dir, "Fig_temp_attribution_timeseries_20yr"),
+    save_paper(p_ts, file.path(extra_dir, "Fig_temp_attribution_timeseries_20yr"),
                width = fig_size_cm[["width"]], height = fig_size_cm[["height"]])
     
     # temperature share of the increase relative to the present day
@@ -381,8 +381,8 @@ if (nrow(ts) > 0) {
             axis.title  = element_text(size = paper_pt[["axis_title"]]),
             legend.text = element_text(size = paper_pt[["legend"]]),
             legend.position = "bottom")
-    save_paper(p_share, file.path(out_dir, "Fig_temp_attribution_share"), width = 8.5, height = 7)
+    save_paper(p_share, file.path(extra_dir, "Fig_temp_attribution_share"), width = 8.5, height = 7)
   }
 }
 
-cat("\nDone. Outputs in", out_dir, "\n")
+cat("\nDone. Tables in", out_dir, "| figure in", fig_supp_dir, "\n")

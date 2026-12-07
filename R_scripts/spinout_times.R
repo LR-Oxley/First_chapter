@@ -10,9 +10,14 @@
 #
 # Reads: <ext_runs_dir>/<model>_2perc_baseline/spinout_126/
 #        spinout_remaining_organic_N_126_<model>.csv   (organic_N_spinout.R)
+# Writes (analysis/spinout_times/):
+#   spinout_times_per_model.csv   values per model
+#   spinout_times_summary.csv     mean [min, max] across the models
 # ==============================================================================
 
 source("R_scripts/config.R")
+out_dir <- analysis_folder("spinout_times")       # tables: analysis/spinout_times
+
 models <- c("Nor", "MRI", "MIROC6", "FGOALS")      # SSP1-2.6 models
 spin_file <- function(m) file.path(ext_runs_dir, paste0(m, "_2perc_baseline"), "spinout_126",
                                    paste0("spinout_remaining_organic_N_126_", m, ".csv"))
@@ -39,6 +44,7 @@ res <- do.call(rbind, lapply(models, function(m) {
              mineralised_end = mineralised_by(d$years_after, frac, t_end)) # % of the 2099 pool
 }))
 print(res)
+write.csv(res, file.path(out_dir, "spinout_times_per_model.csv"), row.names = FALSE)
 
 # mean [min, max] across the models, as in the text
 # (models that never reach a share are left out of that statistic; n = number of models used)
@@ -47,8 +53,11 @@ fmt <- function(x, d = 1) {
   if (n == 0) return("not reached")
   sprintf(paste0("%.", d, "f [%.", d, "f, %.", d, "f]  (n = %d)"), mean(x), min(x), max(x), n)
 }
-cat("\npool 2099 (Pg N):", fmt(res$pool_2099), "  (should be about 14.0 [11.1, 19.6])\n",
-    "50 %:", fmt(res$t50, 0), "years\n",
-    "90 %:", fmt(res$t90, 0), "years\n",
-    "95 %:", fmt(res$t95, 0), "years\n",
-    "mineralised after", t_end, "years:", fmt(res$mineralised_end, 1), "% of the 2099 pool\n")
+summary_df <- data.frame(
+  quantity = c("pool_2099_PgN", "years_50pct", "years_90pct", "years_95pct",
+               paste0("mineralised_pct_after_", t_end, "_years")),
+  text     = c(fmt(res$pool_2099), fmt(res$t50, 0), fmt(res$t90, 0), fmt(res$t95, 0),
+               fmt(res$mineralised_end, 1)))
+print(summary_df, row.names = FALSE)
+write.csv(summary_df, file.path(out_dir, "spinout_times_summary.csv"), row.names = FALSE)
+cat("\nTables in", out_dir, "\n")

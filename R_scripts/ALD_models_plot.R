@@ -73,7 +73,8 @@ ald_file <- function(ssp, model) file.path(paste0("input_data/ALD_", ssp), paste
 
 map_period <- c(2080, 2099)   # end-of-century maps: single year 2099 (or e.g. c(2080, 2099) for a period mean)
 z_max      <- 5               # z* capped at 5 m, as in the thaw model
-map_dir    <- "new_graphs"
+# figures: main text -> fig_main_dir, supplement -> fig_supp_dir, all others -> extra_dir (config.R)
+extra_dir  <- extra_fig_folder("ALD_models_plot")
 # Figure 2 (time series + four maps, one file): full text width of the AGU template (16.5 cm);
 # 7 cm high, so that figure + caption (~6 lines) fill about half a page.
 # Include in LaTeX with \includegraphics[width=\textwidth]{Fig2_zstar} (no rescaling, so the
@@ -95,9 +96,7 @@ fig2_size_cm <- c(width = 16.5, height = 7.5)
 # below 5 pt (colour-bar numbers 5 pt; the lat/lon labels keep latlon_size in main_versions$fig2)
 fig2_pt <- c(axis_title = 7, axis_text = 6, legend = 5, map_title = 5, cbar_title = 5,
              cbar_text = 5, tag = 6)
-dir.create(map_dir, recursive = TRUE, showWarnings = FALSE)
-csv_dir    <- "ALD_analysis"        # all tables (.csv) of this script
-dir.create(csv_dir, recursive = TRUE, showWarnings = FALSE)
+csv_dir    <- analysis_folder("ALD_models_plot")   # all tables (.csv) of this script: analysis/ALD_models_plot
 
 bias_period <- c(2000, 2020)  # bias correction against ESA CCI (matches the observation period)
 pd_period   <- c(1995, 2014)  # present day: anomalies, present-day maps, period changes (historical run only)
@@ -379,7 +378,7 @@ p_models <- ggplot(df_ind, aes(x = Year, group = interaction(line_id, colour_gro
   theme(legend.position = "bottom", legend.box = "vertical")
 
 print(p_models)
-save_paper(p_models, "new_graphs/Fig_ALD_individual_models", width = 8.5, height = 6)
+save_paper(p_models, file.path(extra_dir, "Fig_ALD_individual_models"), width = 8.5, height = 6)
 
 # =========================================================
 # 6b. PLOT 1b: INDIVIDUAL MODELS, one panel per SSP, models by colour
@@ -418,7 +417,7 @@ p_models_facet <- ggplot(df_models_facet, aes(x = Year)) +
   guides(colour = guide_legend(nrow = 1, override.aes = list(linewidth = 0.8)))
 
 print(p_models_facet)
-save_paper(p_models_facet, "new_graphs/Fig_ALD_individual_models_by_SSP", width = 15, height = 10)
+save_paper(p_models_facet, file.path(fig_supp_dir, "Fig_ALD_individual_models_by_SSP"), width = 15, height = 10)
 # =========================================================
 # 7. MULTI-MODEL MEAN, MIN AND MAX (across models, per SSP and year); SD kept for reference
 # =========================================================
@@ -462,7 +461,7 @@ ALD_plot <- plot_timeseries(
 )
 
 print(ALD_plot)
-save_paper(ALD_plot, "new_graphs/Fig2_ALD_sd", width = 8.5, height = 6)
+save_paper(ALD_plot, file.path(extra_dir, "Fig2_ALD_sd"), width = 8.5, height = 6)
 
 # =========================================================
 # 8b. PLOT 2b (main): MULTI-MODEL MEAN + MIN-MAX RANGE across models (20-yr running mean)
@@ -494,8 +493,8 @@ n_l <- length(ALD_plot_range$layers)                 # ribbons to the back, line
 ALD_plot_range$layers <- ALD_plot_range$layers[c((n_l - 1):n_l, 1:(n_l - 2))]
 
 print(ALD_plot_range)
-save_paper(ALD_plot_range, "new_graphs/Fig2_ALD", width = 8.5, height = 6)          # main figure
-save_paper(ALD_plot_range, "new_graphs/Fig2_ALD_minmax", width = 8.5, height = 6)   # same, old name
+save_paper(ALD_plot_range, file.path(extra_dir, "Fig2_ALD"), width = 8.5, height = 6)          # panel (a) of Figure 2 on its own
+save_paper(ALD_plot_range, file.path(extra_dir, "Fig2_ALD_minmax"), width = 8.5, height = 6)   # same, old name
 
 # =========================================================
 # 8c. PLOT 2c: ALL MODEL RUNS AS THIN LINES
@@ -542,7 +541,7 @@ p_spag <- ggplot() +
   guides(colour = guide_legend(nrow = 1, override.aes = list(linewidth = 0.8, alpha = 1)))
 
 print(p_spag)
-save_paper(p_spag, "new_graphs/Fig2_ALD_all_runs", width = 8.5, height = 6)
+save_paper(p_spag, file.path(extra_dir, "Fig2_ALD_all_runs"), width = 8.5, height = 6)
 
 # =========================================================
 # 9. MAPS: helpers, bias maps
@@ -602,7 +601,7 @@ bias_scale <- scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b218
 
 p_bias <- map_plot(bias_all, bias_scale, ncol = 2)
 print(p_bias)
-save_paper(p_bias, file.path(map_dir, "map_zstar_bias_by_SSP"), width = 15, height = 12)
+save_paper(p_bias, file.path(extra_dir, "map_zstar_bias_by_SSP"), width = 15, height = 12)
 
 # ---- 9b. bias per model (each model averaged over its SSPs; up to 2014 identical) ----
 bias_model <- bind_rows(lapply(models, function(m) {
@@ -629,7 +628,7 @@ p_bias_model <- map_plot(bias_model,
         legend.title      = element_text(size = 6),
         legend.text       = element_text(size = 5.5))
 print(p_bias_model)
-save_paper(p_bias_model, file.path(map_dir, "map_zstar_bias_by_model"), width = 15, height = 9)
+save_paper(p_bias_model, file.path(fig_supp_dir, "map_zstar_bias_by_model"), width = 15, height = 9)
 
 
 # =========================================================
@@ -772,7 +771,7 @@ zstar_scale <- scale_fill_viridis_c(option = "mako", direction = -1, limits = c(
                                     name = expression(italic(z)^"*" ~ "(m)"))
 p_zstar <- map_plot(zmap_df, zstar_scale, ncol = 4)    # rows: SSP pairs (present day, map_period)
 print(p_zstar)
-save_paper(p_zstar, file.path(map_dir, "map_zstar_present_future"), width = 15, height = 9)
+save_paper(p_zstar, file.path(extra_dir, "map_zstar_present_future"), width = 15, height = 9)
 
 # ---- 13b. map rows for the paper (15 x 6 cm each, one shared 0-5 m scale) ----
 #   main text:     SSP1-2.6 and SSP5-8.5, present day and map_period
@@ -796,8 +795,8 @@ panels_supp <- unname(c(panel_pd["245"], panel_ssp["245"], panel_pd["370"], pane
 p_map_main <- map_row(panels_main)
 p_map_supp <- map_row(panels_supp)
 print(p_map_main); print(p_map_supp)
-save_paper(p_map_main, file.path(map_dir, "map_zstar_main"), width = 15, height = 6)
-save_paper(p_map_supp, file.path(map_dir, "map_zstar_supplement"), width = 15, height = 6)
+save_paper(p_map_main, file.path(extra_dir, "map_zstar_main"), width = 15, height = 6)
+save_paper(p_map_supp, file.path(extra_dir, "map_zstar_supplement"), width = 15, height = 6)
 # ---- 13c. one page (15 x 12 cm): time series of all models (a) + main map row (b) ----
 p_page <- (p_models + theme(legend.box.spacing = unit(1, "mm"),
                             legend.key.size    = unit(0.3, "cm"),
@@ -809,7 +808,7 @@ p_page <- (p_models + theme(legend.box.spacing = unit(1, "mm"),
 
 print(p_page)
 # combined page not saved (time series and maps are saved separately)
-# save_paper(p_page, file.path(map_dir, "Fig_zstar_timeseries_maps"), width = 15, height = 12)
+# save_paper(p_page, file.path(extra_dir, "Fig_zstar_timeseries_maps"), width = 15, height = 12)
 
 # change map: map_period minus present day of the same SSP (multi-model mean)
 dmap_df <- bind_rows(lapply(ssps, function(s)
@@ -847,7 +846,7 @@ p_dzstar <- map_plot(dmap_df,
                      dzstar_scale,
                      ncol = 2)
 print(p_dzstar)
-save_paper(p_dzstar, file.path(map_dir, "map_zstar_change"), width = 15, height = 12)
+save_paper(p_dzstar, file.path(extra_dir, "map_zstar_change"), width = 15, height = 12)
 
 # ---- 13d. main-text figure (2 x 2): present-day z* | change in z* for SSP1-2.6, SSP3-7.0, SSP5-8.5 ----
 #   (b) present day (1995-2014): historical run, the same for all SSPs, so each model is
@@ -958,7 +957,7 @@ for (nm in c("large", "small")) {
   v <- main_versions[[nm]]
   p_main_maps <- make_main_maps(v)
   print(p_main_maps)
-  save_paper(p_main_maps, file.path(map_dir, paste0("map_zstar_main_pd_change_", nm)),
+  save_paper(p_main_maps, file.path(extra_dir, paste0("map_zstar_main_pd_change_", nm)),
              width = v$size[1], height = v$size[2])
 }
 
@@ -994,7 +993,7 @@ if (fig2_layout == "stacked") {
     theme(plot.tag = element_text(size = fig2_pt[["tag"]], face = "bold"))
 }
 print(fig2)
-save_paper(fig2, file.path(map_dir, "Fig2_zstar"),
+save_paper(fig2, file.path(fig_main_dir, "Fig2_zstar"),
            width = fig2_size_cm[["width"]], height = fig2_size_cm[["height"]], png = TRUE)
 
 # numbers for the caption / text: present-day z* (area-weighted pan-Arctic mean)
@@ -1060,10 +1059,10 @@ write.csv(bias_df, file.path(csv_dir, "ALD_bias_per_model_and_SSP.csv"), row.nam
 
 # =========================================================
 # 15. EVERY MAP AS ITS OWN FILE (8.5 x 6 cm), for arranging the figures later
-#     files in <map_dir>/single/; each map keeps the colour scale of its group,
+#     files in <extra_dir>/single/; each map keeps the colour scale of its group,
 #     so maps of the same group can be combined directly
 # =========================================================
-single_dir <- file.path(map_dir, "single")
+single_dir <- file.path(extra_dir, "single")
 dir.create(single_dir, recursive = TRUE, showWarnings = FALSE)
 
 save_single_maps <- function(d, fill_scale, prefix) {
@@ -1103,7 +1102,7 @@ figS_pd_245 <- (p_s_pd | p_s_245) +
   plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
   theme(plot.tag = element_text(size = 7, face = "bold"))
 print(figS_pd_245)
-save_paper(figS_pd_245, file.path(map_dir, "FigS_zstar_pd_SSP245"), width = 16.5, height = 6.5, png = TRUE)
+save_paper(figS_pd_245, file.path(fig_supp_dir, "FigS_zstar_pd_SSP245"), width = 16.5, height = 6.5, png = TRUE)
 
 save_single_maps(bias_all,   bias_scale,  "bias_SSP")          # bias, multi-model mean per SSP
 save_single_maps(bias_model,

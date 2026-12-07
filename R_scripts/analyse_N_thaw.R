@@ -33,7 +33,8 @@
 #         the change in N_AL); N_AL only for the absolute present-day stock.
 #         No Delta, as in the other figures; the reference period goes in the caption.
 #
-# Tables in analysis_thawed_N/, figures in new_graphs/
+# Tables in analysis/analysis_N_thaw/; figures in graphs/main_text (Figure 3),
+# graphs/supplementary (Figure S1, S5, S6) and graphs/additional_graphs/analysis_N_thaw/
 #
 # Run after N_thaw_models.R (all SSPs and models).
 # ============================================================
@@ -55,8 +56,7 @@ source("R_scripts/plot_style.R")       # ssp_colors, theme_paper(), plot_timeser
 # 0. Settings
 # ------------------------------------------------------------
 data_dir <- thaw_data_dir
-out_dir  <- file.path("analysis_thawed_N")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+out_dir  <- analysis_folder("analysis_N_thaw")      # tables: analysis/analysis_N_thaw
 
 ssps <- c("126", "245", "370", "585")
 ssp_labels <- c("126" = "SSP1-2.6", "245" = "SSP2-4.5",
@@ -94,7 +94,8 @@ preind_period  <- c(1850, 1900)
 present_period <- c(1995, 2014)   # present day: last 20 years of the historical run
 future_period  <- c(2080, 2099)
 
-fig_dir <- "new_graphs"
+# figures: main text -> fig_main_dir, supplement -> fig_supp_dir, all others -> fig_dir (config.R)
+fig_dir <- extra_fig_folder("analysis_N_thaw")
 
 # ---- Figure 3 (time series + four maps, one file), same layout as Figure 2 (ALD_models_plot.R) ----
 # full text width of the AGU template (16.5 cm); with a ~7-line caption about half a page.
@@ -433,7 +434,9 @@ for (ts_reference in ts_references) {   # 1850-1900 and present day (1995-2014)
     guides(colour = guide_legend(nrow = 1, override.aes = list(linewidth = 0.8)))
   
   print(p_ts_facet)
-  save_paper(p_ts_facet, file.path(fig_dir, paste0("Fig_thawed_N_models_by_SSP_", ts_reference)),
+  # the present-day version is the supplementary figure; the 1850-1900 version is additional
+  save_paper(p_ts_facet, file.path(if (ts_reference == "present") fig_supp_dir else fig_dir,
+                                   paste0("Fig_thawed_N_models_by_SSP_", ts_reference)),
              width = 15, height = 10)
   
   # ---- 5d. multi-model mean + min-max range across models (20-yr running means) ----
@@ -705,7 +708,7 @@ fig3 <- (fig3_ts | fig3_maps) +
   plot_annotation(tag_levels = list(c("(a)", ""))) &         # (b)-(e) come from make_main_maps()
   theme(plot.tag = element_text(size = fig3_pt[["tag"]], face = "bold"))
 print(fig3)
-save_paper(fig3, file.path(fig_dir, "Fig3_Nthaw"),
+save_paper(fig3, file.path(fig_main_dir, "Fig3_Nthaw"),
            width = fig3_size_cm[["width"]], height = fig3_size_cm[["height"]], png = TRUE)
 
 # ---- 6c. single maps for the supplement (8.5 x 6 cm), same style as the single z* maps ----
@@ -772,7 +775,7 @@ figS_pd_245 <- (p_s_pd | p_s_245) +
   plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
   theme(plot.tag = element_text(size = 7, face = "bold"))
 print(figS_pd_245)
-save_paper(figS_pd_245, file.path(fig_dir, "FigS_Nthaw_pd_SSP245"), width = 16.5, height = 6.5, png = TRUE)
+save_paper(figS_pd_245, file.path(fig_supp_dir, "FigS_Nthaw_pd_SSP245"), width = 16.5, height = 6.5, png = TRUE)
 
 w_pd <- cellSize(pd_all, mask = TRUE, unit = "m")
 cat("\nPresent-day N_AL (", present_period[1], "-", present_period[2], "), all models, pan-Arctic mean: ",
@@ -867,7 +870,7 @@ fig1 <- ((p_biome + latlon_labels(polar_crs, size = 1.4, bold = latlon_bold, col
   plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
   theme(plot.tag = element_text(size = 7, face = "bold"))
 print(fig1)
-save_paper(fig1, file.path(fig_dir, "Fig1_biomes_profiles"),
+save_paper(fig1, file.path(fig_supp_dir, "Fig1_biomes_profiles"),
            width = fig1_size_cm[["width"]], height = fig1_size_cm[["height"]], png = TRUE)
 
-cat("\nDone. Tables in", out_dir, "| figures in", fig_dir, "\n")
+cat("\nDone. Tables in", out_dir, "| figures in", fig_main_dir, ",", fig_supp_dir, "and", fig_dir, "\n")
