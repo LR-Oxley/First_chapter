@@ -63,9 +63,9 @@ All scripts are run from the project folder; each figure is saved as one file.
 
 | Figure | Script | File |
 |---|---|---|
-| 1 | `analysis_N_thaw.R` | `new_graphs/Fig1_biomes_profiles.pdf` |
-| 2 | `ALD_models_plot.R` | `new_graphs/Fig2_zstar.pdf` |
-| 3 | `analysis_N_thaw.R` | `new_graphs/Fig3_Nthaw.pdf` |
+| 1 | `analysis_N_thaw.R` | `graphs/Fig1_biomes_profiles.pdf` |
+| 2 | `ALD_models_plot.R` | `graphs/Fig2_zstar.pdf` |
+| 3 | `analysis_N_thaw.R` | `graphs/Fig3_Nthaw.pdf` |
 | 4 | `analysis_csv_models.R` (maps from `N_inorg_change_maps.R`) | `diagnostic_csv_analysis_models_latest/Fig4_Ninorg_with_maps_anomaly.pdf` |
 
 ### 6. Helper
