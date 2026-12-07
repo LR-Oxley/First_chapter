@@ -1,11 +1,54 @@
 # Nitrogen mobilised by permafrost thaw in the pan-Arctic, 1850–2099
 
-R code for the manuscript on nitrogen (N) mobilised by permafrost thaw in the pan-Arctic (60–90° N).
-It estimates how much previously frozen soil N enters the active layer as permafrost thaws and how much of it becomes inorganic N.
+R code for the manuscript "Pan-Arctic Permafrost Thaw Exposes a Large, Slowly Mineralizing Nitrogen Pool".
+The code estimates how much previously frozen soil nitrogen (N) enters the active layer of the pan-Arctic (60–90° N) as permafrost thaws, and how much of it becomes inorganic N.
 The calculation runs from 1850 to 2099 for five CMIP6 models and four SSP scenarios.
 
 The code only tracks N that was frozen before thaw, i.e. N stored below the pre-industrial (1850–1900) active layer.
 It does not cover N cycling in soil that was already part of the active layer before 1850.
+
+---
+
+## Folders
+
+All scripts are run from the project folder (the folder that contains `R_scripts/`).
+All paths are set once in `R_scripts/config.R`.
+
+```
+project/
+├── R_scripts/                  config.R, plot_style.R, organic_N_spinout.R, spinout_times.R
+├── slurm_scripts/              SLURM job scripts for the long runs on a cluster
+├── *.R                         model and analysis scripts
+├── input_data/                 input datasets (not included, see "Input data")
+├── output_data/                z* and N in the active layer (thaw_data_dir)
+├── graphs/
+│   ├── main_text/              figures of the main text
+│   ├── supplementary/          figures of the Supporting Information
+│   └── additional_graphs/      all other figures, one subfolder per script
+└── analysis/                   tables (csv) of the analysis scripts, one subfolder per script
+    ├── ALD_models_plot/
+    ├── analysis_N_thaw/
+    └── ...
+```
+
+The mineralisation runs are large (monthly, depth-resolved NetCDF files), so they are written outside the project, to `model_output_dir`.
+
+| Setting in `config.R` | Default | Content |
+|---|---|---|
+| `thaw_data_dir` | `output_data` | bias-corrected z\* (`ALD_corr_*.nc`) and N in the active layer (`arctic_total_thawed_*.nc`) |
+| `model_output_dir` | storage server path | root folder of the mineralisation runs |
+| `main_runs_dir` | `<model_output_dir>/mineralisation_output_data_final_corr` | runs of `4D_min_models.R` |
+| `ext_runs_dir` | `<model_output_dir>/mineralisation_output_data_ext_corr` | runs of `4D_min_extended.R`, including the spin-out |
+| `fixT_runs_dir` | `<model_output_dir>/mineralisation_output_data_fixT_corr` | runs of `4D_min_fixT.R` |
+| `fig_main_dir` | `graphs/main_text` | main-text figures |
+| `fig_supp_dir` | `graphs/supplementary` | supplementary figures |
+| `fig_extra_root` | `graphs/additional_graphs` | all other figures |
+| `analysis_dir` | `analysis` | tables of the analysis scripts |
+
+`config.R` also has two helpers that create the folders when needed:
+`analysis_folder("<script>")` gives `analysis/<script>`, and `extra_fig_folder("<script>")` gives `graphs/additional_graphs/<script>`.
+
+Before running the code on another system, change `model_output_dir` (and, if needed, the other paths) in `config.R`.
 
 ---
 
@@ -18,67 +61,117 @@ ALD_models_plot.R  ->  N_thaw_models.R  ->  4D_min_models.R  ->  analysis script
    (z*)                 (N_AL)               (N_thaw, N_min, N_inorg)  (figures, numbers)
 ```
 
-All plotting scripts take their colours, theme and figure sizes from `plot_style.R`. It sits in `R_scripts/`, together with `organic_N_spinout.R`, which `4D_min_extended.R` sources.
+All plotting scripts take their colours, theme and figure sizes from `R_scripts/plot_style.R`.
 
 ### 1. Main model chain
 
 | Script | What it does | Main output |
 |---|---|---|
-| `ALD_models_plot.R` | Bias-corrects the active-layer depth z\* of each CMIP6 model against ESA Permafrost_cci (2000–2020) and limits it to 0–5 m. Also makes the z\* time series, maps and tables. | `output_data_filled/ALD_corr_<ssp>_60N_<model>.nc` |
-| `N_thaw_models.R` | Scales a land-cover-specific N depth profile to the soil N stock and integrates it from the surface to z\*. The result is the total N in the active layer, N_AL. | `output_data_filled/arctic_total_thawed_<ssp>_60N_<model>.nc` |
-| `4D_min_models.R` | Computes the newly thawed N relative to 1850–1900 and splits it into pre-thaw inorganic and organic N. It then mineralises the organic pool every month, by depth layer, using soil temperature and moisture. | `<out_base>/<model>_2perc_baseline/arctic_monthly_diagnostics_w_temp<ssp>_1850_2100.csv` and yearly/monthly NetCDF maps |
+| `ALD_models_plot.R` | Bias-corrects the active-layer depth z\* of each CMIP6 model against ESA Permafrost_cci (2000–2020) and limits it to 0–5 m. Also makes the z\* time series, maps and tables. | `output_data/ALD_corr_<ssp>_60N_<model>.nc`; tables in `analysis/ALD_models_plot/` |
+| `N_thaw_models.R` | Scales a land-cover-specific N depth profile to the soil N stock and integrates it from the surface to z\*. The result is the total N in the active layer, N_AL. | `output_data/arctic_total_thawed_<ssp>_60N_<model>.nc` |
+| `4D_min_models.R` | Computes the newly thawed N relative to 1850–1900 and splits it into pre-thaw inorganic and organic N. It then mineralises the organic pool every month, by depth layer, using soil temperature and moisture. | `<main_runs_dir>/<model>_2perc_baseline/arctic_monthly_diagnostics_w_temp<ssp>_1850_2100.csv` and yearly/monthly NetCDF maps |
 
 ### 2. Analysis and figures
 
-Run these after all runs of the main chain have finished.
+Run these after all runs of the main chain have finished. Tables go to `analysis/<script name>/`, figures to `graphs/` (see "Figures of the paper").
 
 | Script | What it does | Reads |
 |---|---|---|
-| `N_thaw_check.R` | Checks N_AL for the present day (2000–2020) with the raw and the bias-corrected z\* of each model, with the ESA CCI z\*, and with z\* = 3 m and 5 m. With z\* = 3 m it must reproduce the soil N stock. | z\* files of `ALD_models_plot.R`, input data |
+| `N_thaw_check.R` | Checks N_AL for the present day (1995–2014) with the raw and the bias-corrected z\* of each model, with the ESA CCI z\*, and with z\* = 3 m and 5 m. With z\* = 3 m it must reproduce the soil N stock. | z\* files of `ALD_models_plot.R`, input data |
 | `analysis_N_thaw.R` | N_AL and N_thaw,cum per model: pan-Arctic and biome stocks, numbers for the text, N stocks 0–3 m and 0–5 m, time series, maps of the present day and of the change by 2080–2099, the biome map and the N depth profiles. | output of `N_thaw_models.R` |
-| `N_inorg_change_maps.R` | Maps of N_inorg (g N m⁻² yr⁻¹): present day and change by 2080–2099, multi-model mean per SSP. Also saves the map data used in Figure 4 and in Figure S `FigS_Ninorg_pd_SSP245` (`analysis_N_inorg/Fig4_map_data.rds`). Run it **before** `analysis_csv_models.R`. | monthly NetCDF maps of `4D_min_models.R` |
-| `analysis_csv_models.R` | Pan-Arctic time series (relative to 1995–2014) and the numbers for the text. Saves only the paper figures: Figure 4 (time series + maps) and the supplementary figures `FigS_Ninorg_pd_SSP245`, `FigS_Ninorg_components_per_m2_anomaly`, `FigS_Nthaw_inorg_per_m2_models_by_SSP_anomaly`, `FigS_Nthaw_org_anomaly` and `FigS_xi_env_anomaly`. | diagnostics CSVs of `4D_min_models.R`, `analysis_N_inorg/Fig4_map_data.rds` |
-| `N_mass_balance_models.R` | N mass balance (frozen, thawed organic, released as inorganic N) for every model run, with the spin-out after 2099. | output of `N_thaw_models.R`, `4D_min_models.R`, `4D_min_extended.R` |
+| `N_inorg_change_maps.R` | Maps of N_inorg (g N m⁻² yr⁻¹): present day and change by 2080–2099, multi-model mean per SSP (GeoTIFFs in `analysis/N_inorg_change_maps/geotiff/`). Also saves the map data for Figure 4 and Figure S7 (`analysis/N_inorg_change_maps/Fig4_map_data.rds`). Run it **before** `analysis_csv_models.R`. | monthly NetCDF maps of `4D_min_models.R` |
+| `analysis_csv_models.R` | Pan-Arctic time series (relative to 1995–2014), the numbers for the text, mineralisation rates and a bookkeeping check. Draws Figure 4 and Figures S7–S11. | diagnostics CSVs of `4D_min_models.R`, `analysis/N_inorg_change_maps/Fig4_map_data.rds` |
+| `N_mass_balance_models.R` | N mass balance (frozen, thawed organic, released as inorganic N) for every model run, with the spin-out after 2099 (Figure 5), and the supplementary table of the N fate in %. | output of `N_thaw_models.R`, `4D_min_models.R`, `4D_min_extended.R` |
 | `N_inorg_maps.R` | Map of N_inorg (g N m⁻² yr⁻¹) averaged over a chosen period, as the mean of the models of each SSP, in discrete classes, with map statistics per model. | monthly NetCDF maps of `4D_min_models.R` |
-| `flux_comparison.R` | Compares N_inorg from thaw with N fixation and N deposition, pan-Arctic and by biome, for the present day (1995–2014) and 2080–2099 (SSP1-2.6, SSP3-7.0, SSP5-8.5). Present-day fixation and deposition are the mean of CMIP6 and observations. Loaded tables are cached; `Rscript flux_comparison.R load` only fills the cache. | output of `4D_min_models.R`, CMIP6 fixation and deposition |
+| `flux_comparison.R` | Compares N_inorg from thaw with N fixation and N deposition, pan-Arctic and by biome, for the present day (1995–2014) and 2080–2099 (SSP1-2.6, SSP3-7.0, SSP5-8.5). Present-day fixation and deposition are the mean of CMIP6 and observations. Draws Figure 6 and Figure S13 and writes the supplementary flux tables. Loaded tables are cached in `analysis/flux_comparison/cache/`; `Rscript flux_comparison.R load` only fills the cache. | output of `4D_min_models.R`, CMIP6 fixation and deposition |
 
 ### 3. Spin-out after 2099
 
 | Script | What it does | Main output |
 |---|---|---|
-| `4D_min_extended.R` | Same model as `4D_min_models.R`, written to `output_data_ext`. At the end it runs the spin-out with `R_scripts/organic_N_spinout.R`. | same output as `4D_min_models.R`, plus `spinout_<ssp>/` |
-| `R_scripts/organic_N_spinout.R` | Spin-out of the organic pool N_thaw,org left in 2099: no further thaw, soil temperatures of 2080–2099 repeated, same monthly mineralisation rule. Runs until 99.9 % of the pool is mineralised. Not run on its own. | `spinout_<ssp>/spinout_remaining_organic_N_<ssp>_<model>.csv`, maps, figures |
-| `analysis_spinout.R` | Multi-model mean of the spin-out per SSP: remaining N_thaw,org, N_min and the years until 50, 90 and 95 % of the 2099 pool is mineralised. | figures and CSV tables |
+| `4D_min_extended.R` | Same model as `4D_min_models.R`, written to `ext_runs_dir`. At the end it runs the spin-out with `R_scripts/organic_N_spinout.R`. | same output as `4D_min_models.R`, plus `spinout_<ssp>/` |
+| `R_scripts/organic_N_spinout.R` | Spin-out of the organic pool N_thaw,org left in 2099: no further thaw, soil temperatures of 2080–2099 repeated, same monthly mineralisation rule. Runs until 99.9 % of the pool is mineralised. Not run on its own. | `<ext_runs_dir>/<model>_2perc_baseline/spinout_<ssp>/spinout_remaining_organic_N_<ssp>_<model>.csv` and maps; check figures in `graphs/additional_graphs/organic_N_spinout/` |
+| `analysis_spinout.R` | Multi-model mean of the spin-out per SSP: remaining N_thaw,org, N_min and the years until 50, 90 and 95 % of the 2099 pool is mineralised. | tables in `analysis/analysis_spinout/` |
+| `R_scripts/spinout_times.R` | Numbers for the text (Section 3.4): the 2099 pool, the years until 50, 90 and 95 % of it is mineralised, and the share mineralised after 20 000 years, per model and as mean [min, max]. | tables in `analysis/spinout_times/` |
 
 ### 4. Temperature experiment
 
 | Script | What it does | Main output |
 |---|---|---|
-| `4D_min_fixT.R` | Same as `4D_min_models.R`, but ξ_T is calculated from the 1850–1900 monthly soil-temperature climatology of each layer (at least 0 °C). Thaw stays transient, so only the effect of soil warming on the mineralisation rate is removed. | `<model>_2perc_fixT/` |
-| `4D_min_fixT_analysis.R` | Splits the increase in N_min into a temperature effect (transient run − fixT run) and an active-layer effect (change in the fixT run). | figures and CSV tables |
+| `4D_min_fixT.R` | Same as `4D_min_models.R`, but ξ_T is calculated from the 1850–1900 monthly soil-temperature climatology of each layer (at least 0 °C). Thaw stays transient, so only the effect of soil warming on the mineralisation rate is removed. | `<fixT_runs_dir>/<model>_2perc_fixT/` |
+| `4D_min_fixT_analysis.R` | Splits the increase in N_min into a temperature effect (transient run − fixT run) and an active-layer effect (change in the fixT run). Draws Figure S12. | tables in `analysis/4D_min_fixT_analysis/` |
 
-### 5. Figures of the paper
-
-All scripts are run from the project folder; each figure is saved as one file.
-
-| Figure | Script | File |
-|---|---|---|
-| 1 | `analysis_N_thaw.R` | `new_graphs/Fig1_biomes_profiles.pdf` |
-| 2 | `ALD_models_plot.R` | `new_graphs/Fig2_zstar.pdf` |
-| 3 | `analysis_N_thaw.R` | `new_graphs/Fig3_Nthaw.pdf` |
-| 4 | `analysis_csv_models.R` (maps from `N_inorg_change_maps.R`) | `diagnostic_csv_analysis_models_latest/Fig4_Ninorg_with_maps_anomaly.pdf` |
-
-### 6. Helper
+### 5. Helpers (in `R_scripts/`)
 
 | Script | What it does |
 |---|---|
-| `plot_style.R` | Common plotting style: SSP colours, `theme_paper()`, `plot_timeseries()`, `plot_diag()` and `save_paper()` (PDF; PNG at 900 dpi on request). |
+| `config.R` | All folder paths (see "Folders") and the helpers `analysis_folder()` and `extra_fig_folder()`. |
+| `plot_style.R` | Common plotting style: SSP colours, `theme_paper()`, `plot_timeseries()`, `plot_diag()`, `save_paper()` (PDF; PNG at 900 dpi on request), `panel_tags()` and `latlon_labels()`. |
+
+---
+
+## Figures of the paper
+
+Each figure is saved as one file (PDF, most also as PNG), at its printed size.
+
+### Main text (`graphs/main_text/`)
+
+| Figure | File | Script |
+|---|---|---|
+| 1 | `schematic.pdf` | not made with R (added separately) |
+| 2 | `Fig2_zstar.pdf` | `ALD_models_plot.R` |
+| 3 | `Fig3_Nthaw.pdf` | `analysis_N_thaw.R` |
+| 4 | `Fig4_Ninorg_with_maps_anomaly.pdf` | `analysis_csv_models.R` (maps from `N_inorg_change_maps.R`) |
+| 5 | `Fig_N_fate_PgN.pdf` | `N_mass_balance_models.R` |
+| 6 | `N_flux_comparison_by_biome_Tg_yr.pdf` | `flux_comparison.R` |
+
+### Supporting Information (`graphs/supplementary/`)
+
+| Figure | File | Script |
+|---|---|---|
+| S1 | `Fig1_biomes_profiles.pdf` | `analysis_N_thaw.R` |
+| S2 | `Fig_ALD_individual_models_by_SSP.pdf` | `ALD_models_plot.R` |
+| S3 | `FigS_zstar_pd_SSP245.pdf` | `ALD_models_plot.R` |
+| S4 | `map_zstar_bias_by_model.pdf` | `ALD_models_plot.R` |
+| S5 | `Fig_thawed_N_models_by_SSP_present.pdf` | `analysis_N_thaw.R` |
+| S6 | `FigS_Nthaw_pd_SSP245.pdf` | `analysis_N_thaw.R` |
+| S7 | `FigS_Ninorg_pd_SSP245.pdf` | `analysis_csv_models.R` (maps from `N_inorg_change_maps.R`) |
+| S8 | `FigS_Ninorg_components_per_m2_anomaly.pdf` | `analysis_csv_models.R` |
+| S9 | `FigS_Nthaw_inorg_per_m2_models_by_SSP_anomaly.pdf` | `analysis_csv_models.R` |
+| S10 | `FigS_Nthaw_org_anomaly.pdf` | `analysis_csv_models.R` |
+| S11 | `FigS_xi_env_anomaly.pdf` | `analysis_csv_models.R` |
+| S12 | `FigS_temp_attribution_anomaly.pdf` | `4D_min_fixT_analysis.R` |
+| S13 | `N_flux_comparison_by_biome_g_m2_yr.pdf` | `flux_comparison.R` |
+
+All other figures (checks, alternative versions, single maps, slide figures) are saved in `graphs/additional_graphs/<script name>/`.
 
 ---
 
 ## Usage
 
-`N_thaw_models.R` and the `4D_min_*` scripts run once per SSP and model:
+### On a cluster (recommended)
+
+The model runs and the slow analysis steps take hours and need a lot of memory, so run them with the SLURM job scripts in `slurm_scripts/`. Submit them from the project folder:
+
+| Job script | Runs |
+|---|---|
+| `slurm_scripts/run_n_thaw_models.slurm` | `N_thaw_models.R` (N in the active layer) |
+| `slurm_scripts/run_4D_min_models.slurm` | `4D_min_models.R` (main mineralisation runs) |
+| `slurm_scripts/run_4D_min_ext.slurm` | `4D_min_extended.R` (runs with the spin-out after 2099) |
+| `slurm_scripts/run_4D_min_fixT.slurm` | `4D_min_fixT.R` (fixed-temperature runs) |
+| `slurm_scripts/run_inorg_maps.slurm` | `N_inorg_change_maps.R` (N_inorg maps and the map data for Figure 4) |
+| `slurm_scripts/load_flux_comparison.slurm` | `flux_comparison.R load` (fills the cache of the flux comparison) |
+
+```bash
+sbatch slurm_scripts/run_n_thaw_models.slurm
+sbatch slurm_scripts/run_4D_min_models.slurm
+```
+
+Before submitting, check the header of each job script (account, partition, run time, memory) and adapt it to your cluster. Submit the jobs in the order of the workflow: a job can only start once the output of the step before it exists.
+
+### Single runs
+
+`N_thaw_models.R` and the `4D_min_*` scripts run once per SSP and model. All commands are run from the project folder:
 
 ```bash
 # all models and SSPs in one run
@@ -95,12 +188,13 @@ Rscript 4D_min_fixT.R 585 Nor          # fixed-temperature run
 # analysis: after all runs have finished
 Rscript N_thaw_check.R 585
 Rscript analysis_N_thaw.R
-Rscript N_inorg_change_maps.R      # before analysis_csv_models.R (map data)
+Rscript N_inorg_change_maps.R          # before analysis_csv_models.R (map data)
 Rscript analysis_csv_models.R
 Rscript N_mass_balance_models.R
 Rscript N_inorg_maps.R
 Rscript flux_comparison.R
 Rscript analysis_spinout.R
+Rscript R_scripts/spinout_times.R
 Rscript 4D_min_fixT_analysis.R
 ```
 
@@ -108,8 +202,6 @@ Arguments:
 
 - `ssp`: `126`, `245`, `370`, `585`
 - `model`: `Nor` (NorESM2-LM), `MRI` (MRI-ESM2-0), `MIROC6`, `FGOALS` (FGOALS-f3-L), `E3SM` (E3SM-1-0; only SSP3-7.0 and SSP5-8.5)
-
-Before running, set the output directories at the top of each script (`out_base` in the `4D_min_*` scripts, `base_dir` in the analysis scripts) to a path on your system.
 
 To run every model and scenario:
 
@@ -136,10 +228,10 @@ The input data are not included in this repository. The scripts expect them in `
 | `ESA_ALD_files/ESA_ALD_present_day.nc` | Observed active-layer depth, 2000–2020 | ESA Permafrost_cci |
 | `TN_30deg_corr.nc` | Soil organic N stock, 0–3 m (kg N m⁻²) | Palmtag et al. (2022) |
 | `LC_60deg.nc` | Land-cover classes (IGBP) | MODIS |
-| `mean_verttemp_ssp<ssp>_60deg.nc` | Monthly soil temperature by depth (K) | CMIP6 |
-| `sm_<ssp>_60deg.nc` | Relative soil moisture | CMIP6 |
-
-`flux_comparison.R` also needs CMIP6 N fixation and N deposition (kg N m⁻² s⁻¹) and observational estimates of both.
+| `mean_verttemp_ssp<ssp>_60deg.nc` | Monthly soil temperature by depth (K), multimodel mean per SSP | CMIP6 |
+| `sm_<ssp>_60deg.nc` | Relative soil moisture | CMIP6 (IPSL-CM6A-LR) |
+| `dep_1850_2100_ssp<ssp>_totalN.nc` | N deposition (kg N m⁻² s⁻¹) | CMIP6 forcing |
+| `fix_1850_2100_ssp<ssp>.nc` | N fixation (kg N m⁻² s⁻¹) | CMIP6 (NorESM2-MM) |
 
 ---
 
