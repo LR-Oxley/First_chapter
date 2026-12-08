@@ -1,0 +1,341 @@
+=== mean_verttemp_ssp126_60deg.nc
+		:history = "Sun Jul 12 14:49:15 2026: cdo -f nc4 -b F32 -z zip sellonlatbox,-179.95,179.95,60.05,90 mean_verttemp_ssp126_final.nc mean_verttemp_ssp126_60deg.nc\nMon Jun 08 12:57:39 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45.nc mean_verttemp_ssp126_remapnn.nc mean_verttemp_ssp126_final.nc\nTue Jun 02 18:33:19 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45deg.nc ssp126_verttemp_modelmean.nc mean
+=== mean_verttemp_ssp245_60deg.nc
+		:history = "Sun Jul 12 14:40:50 2026: cdo -f nc4 -b F32 -z zip sellonlatbox,-179.95,179.95,60.05,90 mean_verttemp_ssp245_final.nc mean_verttemp_ssp245_60deg.nc\nMon Jun 08 13:09:23 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45.nc mean_verttemp_ssp245_remapnn.nc mean_verttemp_ssp245_final.nc\nTue Jun 02 18:19:29 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45deg.nc ssp245_verttemp_modelmean.nc mean
+=== mean_verttemp_ssp370_60deg.nc
+		:history = "Sun Jul 12 14:40:14 2026: cdo -f nc4 -b F32 -z zip sellonlatbox,-179.95,179.95,60.05,90 mean_verttemp_ssp370_final.nc mean_verttemp_ssp370_60deg.nc\nMon Jun 08 13:12:05 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45.nc mean_verttemp_ssp370_remapnn.nc mean_verttemp_ssp370_final.nc\nTue Jun 02 17:46:42 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45deg.nc ssp370_verttemp_modelmean.nc mean
+=== mean_verttemp_ssp585_60deg.nc
+		:history = "Sun Jul 12 14:40:32 2026: cdo -f nc4 -b F32 -z zip sellonlatbox,-179.95,179.95,60.05,90 mean_verttemp_ssp585_final.nc mean_verttemp_ssp585_60deg.nc\nMon Jun 08 14:01:13 2026: cdo -f nc4c -z zip -b F32 remapnn,TN_45.nc mean_verttemp_ssp585_remapnn_corr.nc mean_verttemp_ssp585_final.nc\nSun Jun 07 21:50:43 2026: cdo -f nc4c -z zip -b F32 remapnn,mean_ssp126_fillnans.nc mean_verttemp_ss
+=== sm_126_60deg.nc
+		mrsll:history = "none" ;
+		:title = "IPSL-CM6A-LR model output prepared for CMIP6 / CMIP historical" ;
+		:contact = "ipsl-cmip6@listes.ipsl.fr" ;
+		:experiment_id = "historical" ;
+		:source_id = "IPSL-CM6A-LR" ;
+		:variable_id = "mrsll" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Sun Jul 12 14:11:42 2026: cdo sellonlatbox,-179.95,179.95,60.05,90 sm_126_present.nc sm_126_60deg.nc\nThu Apr 23 15:41:06 2026: cdo seltimestep,150/165 sm_126.nc sm_126_present.nc\nThu Apr 23 14:40:06 2026: cdo seltimestep,1/250 sm_126_final.nc sm_126.nc\nThu Apr 23 14:39:07 2026: cdo setgrid,grid.txt sm_126_set.nc sm_126_final.nc\nThu Apr 23 14:37:10 2026: cdo sellonlatbox,-179.95,1
+=== sm_245_60deg.nc
+		mrsll:history = "none" ;
+		:title = "IPSL-CM6A-LR model output prepared for CMIP6 / CMIP historical" ;
+		:contact = "ipsl-cmip6@listes.ipsl.fr" ;
+		:experiment_id = "historical" ;
+		:source_id = "IPSL-CM6A-LR" ;
+		:variable_id = "mrsll" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Sun Jul 12 14:11:31 2026: cdo sellonlatbox,-179.95,179.95,60.05,90 sm_245_present.nc sm_245_60deg.nc\nThu Apr 23 15:40:56 2026: cdo seltimestep,150/165 sm_245.nc sm_245_present.nc\nThu Apr 23 14:40:21 2026: cdo seltimestep,1/250 sm_245_final.nc sm_245.nc\nThu Apr 23 14:38:54 2026: cdo setgrid,grid.txt sm_245_set.nc sm_245_final.nc\nThu Apr 23 14:37:23 2026: cdo sellonlatbox,-179.95,1
+=== sm_370_60deg.nc
+		mrsll:history = "none" ;
+		:title = "IPSL-CM6A-LR model output prepared for CMIP6 / CMIP historical" ;
+		:contact = "ipsl-cmip6@listes.ipsl.fr" ;
+		:experiment_id = "historical" ;
+		:source_id = "IPSL-CM6A-LR" ;
+		:variable_id = "mrsll" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Sun Jul 12 14:11:20 2026: cdo sellonlatbox,-179.95,179.95,60.05,90 sm_370_present.nc sm_370_60deg.nc\nThu Apr 23 15:40:47 2026: cdo seltimestep,150/165 sm_370.nc sm_370_present.nc\nThu Apr 23 14:40:36 2026: cdo seltimestep,1/250 sm_370_final.nc sm_370.nc\nThu Apr 23 14:38:43 2026: cdo setgrid,grid.txt sm_370_set.nc sm_370_final.nc\nThu Apr 23 14:37:41 2026: cdo sellonlatbox,-179.95,1
+=== sm_585_60deg.nc
+		mrsll:history = "none" ;
+		:title = "IPSL-CM6A-LR model output prepared for CMIP6 / CMIP historical" ;
+		:contact = "ipsl-cmip6@listes.ipsl.fr" ;
+		:experiment_id = "historical" ;
+		:source_id = "IPSL-CM6A-LR" ;
+		:variable_id = "mrsll" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Sun Jul 12 14:11:08 2026: cdo sellonlatbox,-179.95,179.95,60.05,90 sm_585_present.nc sm_585_60deg.nc\nThu Apr 23 15:40:36 2026: cdo seltimestep,150/165 sm_585.nc sm_585_present.nc\nThu Apr 23 14:40:51 2026: cdo seltimestep,1/250 sm_585_final.nc sm_585.nc\nThu Apr 23 14:38:30 2026: cdo setgrid,grid.txt sm_585_set.nc sm_585_final.nc\nThu Apr 23 14:37:59 2026: cdo sellonlatbox,-179.95,1
+=== fix_1850_2100_ssp126.nc
+		fBNF:history = "2019-11-25T23:40:55Z altered by CMOR: Converted type from \'d\' to \'f\'." ;
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Mon Dec 15 14:51:27 2025: cdo mergetime hist_fix.nc fix_ssp126_remapnn.nc fix_1850_2100_ssp126.nc\n",
+		:source_id = "NorESM2-MM" ;
+		:title = "NorESM2-MM output prepared for CMIP6" ;
+		:variable_id = "fBNF" ;
+		:variant_label = "r1i1p1f1" ;
+=== fix_1850_2100_ssp370.nc
+		fBNF:history = "2019-11-25T23:40:55Z altered by CMOR: Converted type from \'d\' to \'f\'." ;
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Mon Dec 15 14:51:30 2025: cdo mergetime hist_fix.nc fix_ssp370_remapnn.nc fix_1850_2100_ssp370.nc\n",
+		:source_id = "NorESM2-MM" ;
+		:title = "NorESM2-MM output prepared for CMIP6" ;
+		:variable_id = "fBNF" ;
+		:variant_label = "r1i1p1f1" ;
+=== fix_1850_2100_ssp585.nc
+		fBNF:history = "2019-11-25T23:40:55Z altered by CMOR: Converted type from \'d\' to \'f\'." ;
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Mon Dec 15 14:51:32 2025: cdo mergetime hist_fix.nc fix_ssp585_remapnn.nc fix_1850_2100_ssp585.nc\n",
+		:source_id = "NorESM2-MM" ;
+		:title = "NorESM2-MM output prepared for CMIP6" ;
+		:variable_id = "fBNF" ;
+		:variant_label = "r1i1p1f1" ;
+=== dep_1850_2100_ssp126_totalN.nc
+		:history = "Mon Dec 15 14:31:14 2025: cdo mergetime dep_hist_totalN.nc dep_ssp126_totalN.nc dep_1850_2100_ssp126_totalN.nc\n",
+=== dep_1850_2100_ssp370_totalN.nc
+		:history = "Mon Dec 15 14:31:22 2025: cdo mergetime dep_hist_totalN.nc dep_ssp370_totalN.nc dep_1850_2100_ssp370_totalN.nc\n",
+=== dep_1850_2100_ssp585_totalN.nc
+		:history = "Mon Dec 15 14:31:29 2025: cdo mergetime dep_hist_totalN.nc dep_ssp585_totalN.nc dep_1850_2100_ssp585_totalN.nc\n",
+=== ALD_126/FGOALS_regrid_filled.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 17:07:58 2026: cdo -O setmisstonn input_data/ALD_126/FGOALS_regrid.nc input_data/ALD_126/FGOALS_regrid_filled.nc\nWed Oct 21 14:42:01 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:37:53 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp126_thaw_depths_wgrid.nc FGOALS_short.nc\nMon Nov 18 16:11:13 2024: cdo setgrid,FGOALS-f3-L_histo
+=== ALD_126/FGOALS_regrid.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 14:42:01 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:37:53 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp126_thaw_depths_wgrid.nc FGOALS_short.nc\nMon Nov 18 16:11:13 2024: cdo setgrid,FGOALS-f3-L_historical.nc -setctomiss,35.1776 -setctomiss,0 FGOALS-f3-L_historical_ssp126_thaw_depths.nc thaw_depths/ssp126/FGOALS-f3-L_histor
+=== ALD_126/MIROC6_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:10:36 2026: cdo -O setmisstonn input_data/ALD_126/MIROC6_regrid.nc input_data/ALD_126/MIROC6_regrid_filled.nc\nWed Oct 21 14:43:14 2026: cdo -O remapnn,grid.txt MIRCO6_short.nc MIRCO6_short_regrid.nc\nWed Oct 21 14:38:49 2026: cdo seltimestep,1/250 MIROC6_historical_ssp126_thaw_depths_wgrid.nc MIRCO6_short.nc\nMon Nov 18 16:11:17 2024: cdo setgrid,MIROC6_historical.nc -
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_126/MIROC6_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:43:14 2026: cdo -O remapnn,grid.txt MIRCO6_short.nc MIRCO6_short_regrid.nc\nWed Oct 21 14:38:49 2026: cdo seltimestep,1/250 MIROC6_historical_ssp126_thaw_depths_wgrid.nc MIRCO6_short.nc\nMon Nov 18 16:11:17 2024: cdo setgrid,MIROC6_historical.nc -setctomiss,9 -setctomiss,0 MIROC6_historical_ssp126_thaw_depths.nc thaw_depths/ssp126/MIROC6_historical_ssp126_thaw_depths_wg
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_126/MRI_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:13:29 2026: cdo -O setmisstonn input_data/ALD_126/MRI_regrid.nc input_data/ALD_126/MRI_regrid_filled.nc\nWed Oct 21 14:44:24 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:37:22 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp126_thaw_depths_wgrid.nc MRI_short.nc\nMon Nov 18 16:11:15 2024: cdo setgrid,MRI-ESM2-0_historical.nc -setctom
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_126/MRI_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:44:24 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:37:22 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp126_thaw_depths_wgrid.nc MRI_short.nc\nMon Nov 18 16:11:15 2024: cdo setgrid,MRI-ESM2-0_historical.nc -setctomiss,8.5 -setctomiss,0 MRI-ESM2-0_historical_ssp126_thaw_depths.nc thaw_depths/ssp126/MRI-ESM2-0_historical_ssp126_thaw_
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_126/Nor_regrid_filled.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:16:27 2026: cdo -O setmisstonn input_data/ALD_126/Nor_regrid.nc input_data/ALD_126/Nor_regrid_filled.nc\nWed Oct 21 14:47:54 2026: cdo -O remapnn,grid.txt Nor_short.nc Nor_short_regrid.nc\nWed Oct 21 14:40:44 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp126_thaw_depths_wgrid.nc Nor_short.nc\nMon Nov 18 16:11:16 2024: cdo setgrid,NorESM2-LM_historical.nc -setct
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_126/Nor_regrid.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:47:54 2026: cdo -O remapnn,grid.txt Nor_short.nc Nor_short_regrid.nc\nWed Oct 21 14:40:44 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp126_thaw_depths_wgrid.nc Nor_short.nc\nMon Nov 18 16:11:16 2024: cdo setgrid,NorESM2-LM_historical.nc -setctomiss,41.9984 -setctomiss,0 NorESM2-LM_historical_ssp126_thaw_depths.nc thaw_depths/ssp126/NorESM2-LM_historical_ssp126
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/FGOALS_regrid_filled.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 17:20:03 2026: cdo -O setmisstonn input_data/ALD_245/FGOALS_regrid.nc input_data/ALD_245/FGOALS_regrid_filled.nc\nWed Oct 21 14:45:10 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:43:39 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp245_thaw_depths_wgrid.nc FGOALS_short.nc\nThu Mar 06 14:40:30 2025: cdo setgrid,FGOALS-f3-L_histo
+=== ALD_245/FGOALS_regrid.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 14:45:10 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:43:39 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp245_thaw_depths_wgrid.nc FGOALS_short.nc\nThu Mar 06 14:40:30 2025: cdo setgrid,FGOALS-f3-L_historical.nc -setctomiss,35.1776 -setctomiss,0 FGOALS-f3-L_historical_ssp245_thaw_depths.nc thaw_depths/ssp245/FGOALS-f3-L_histor
+=== ALD_245/MIROC6_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:22:48 2026: cdo -O setmisstonn input_data/ALD_245/MIROC6_regrid.nc input_data/ALD_245/MIROC6_regrid_filled.nc\nWed Oct 21 14:46:23 2026: cdo -O remapnn,grid.txt MIROC6_short.nc MIROC6_short_regrid.nc\nWed Oct 21 14:43:11 2026: cdo seltimestep,1/250 MIROC6_historical_ssp245_thaw_depths_wgrid.nc MIROC6_short.nc\nThu Mar 06 14:40:34 2025: cdo setgrid,MIROC6_historical.nc -
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/MIROC6_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:46:23 2026: cdo -O remapnn,grid.txt MIROC6_short.nc MIROC6_short_regrid.nc\nWed Oct 21 14:43:11 2026: cdo seltimestep,1/250 MIROC6_historical_ssp245_thaw_depths_wgrid.nc MIROC6_short.nc\nThu Mar 06 14:40:34 2025: cdo setgrid,MIROC6_historical.nc -setctomiss,9 -setctomiss,0 MIROC6_historical_ssp245_thaw_depths.nc thaw_depths/ssp245/MIROC6_historical_ssp245_thaw_depths_wg
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/MRI_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:25:38 2026: cdo -O setmisstonn input_data/ALD_245/MRI_regrid.nc input_data/ALD_245/MRI_regrid_filled.nc\nWed Oct 21 14:47:34 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:44:07 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp245_thaw_depths_wgrid.nc MRI_short.nc\nThu Mar 06 14:40:32 2025: cdo setgrid,MRI-ESM2-0_historical.nc -setctom
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/MRI_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:47:34 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:44:07 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp245_thaw_depths_wgrid.nc MRI_short.nc\nThu Mar 06 14:40:32 2025: cdo setgrid,MRI-ESM2-0_historical.nc -setctomiss,8.5 -setctomiss,0 MRI-ESM2-0_historical_ssp245_thaw_depths.nc thaw_depths/ssp245/MRI-ESM2-0_historical_ssp245_thaw_
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/Nor_regrid_filled.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:28:38 2026: cdo -O setmisstonn input_data/ALD_245/Nor_regrid.nc input_data/ALD_245/Nor_regrid_filled.nc\nWed Oct 21 14:51:00 2026: cdo -O remapnn,grid.txt Nor_short.nc Nor_short_regrid.nc\nWed Oct 21 14:44:46 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp245_thaw_depths_wgrid.nc Nor_short.nc\nThu Mar 06 14:40:33 2025: cdo setgrid,NorESM2-LM_historical.nc -setct
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_245/Nor_regrid.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:51:00 2026: cdo -O remapnn,grid.txt Nor_short.nc Nor_short_regrid.nc\nWed Oct 21 14:44:46 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp245_thaw_depths_wgrid.nc Nor_short.nc\nThu Mar 06 14:40:33 2025: cdo setgrid,NorESM2-LM_historical.nc -setctomiss,41.9984 -setctomiss,0 NorESM2-LM_historical_ssp245_thaw_depths.nc thaw_depths/ssp245/NorESM2-LM_historical_ssp245
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/E3SM_regrid_filled.nc
+		:contact = "Dave Bader (bader2@llnl.gov)" ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:32:20 2026: cdo -O setmisstonn input_data/ALD_370/E3SM_regrid.nc input_data/ALD_370/E3SM_regrid_filled.nc\nWed Oct 21 14:32:48 2026: cdo -O remapnn,grid.txt E3SM_short.nc E3SM_short_regrid.nc\nWed Oct 21 14:30:17 2026: cdo seltimestep,1/250 E3SM-1-0_historical_ssp370_thaw_depths_wgrid.nc E3SM_short.nc\nMon Nov 18 16:11:18 2024: cdo setgrid,E3SM-1-0_historical.nc -setcto
+		:source_id = "E3SM-1-0" ;
+		:title = "E3SM-1-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/E3SM_regrid.nc
+		:contact = "Dave Bader (bader2@llnl.gov)" ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:32:48 2026: cdo -O remapnn,grid.txt E3SM_short.nc E3SM_short_regrid.nc\nWed Oct 21 14:30:17 2026: cdo seltimestep,1/250 E3SM-1-0_historical_ssp370_thaw_depths_wgrid.nc E3SM_short.nc\nMon Nov 18 16:11:18 2024: cdo setgrid,E3SM-1-0_historical.nc -setctomiss,35.1776 -setctomiss,0 E3SM-1-0_historical_ssp370_thaw_depths.nc thaw_depths/ssp370/E3SM-1-0_historical_ssp370_thaw_d
+		:source_id = "E3SM-1-0" ;
+		:title = "E3SM-1-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/FGOALS_regrid_filled.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 17:35:20 2026: cdo -O setmisstonn input_data/ALD_370/FGOALS_regrid.nc input_data/ALD_370/FGOALS_regrid_filled.nc\nWed Oct 21 14:35:17 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:29:37 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp370_thaw_depths_wgrid.nc FGOALS_short.nc\nMon Nov 18 16:11:19 2024: cdo setgrid,FGOALS-f3-L_histo
+=== ALD_370/FGOALS_regrid.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 14:35:17 2026: cdo -O remapnn,grid.txt FGOALS_short.nc FGOALS_short_regrid.nc\nWed Oct 21 14:29:37 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp370_thaw_depths_wgrid.nc FGOALS_short.nc\nMon Nov 18 16:11:19 2024: cdo setgrid,FGOALS-f3-L_historical.nc -setctomiss,35.1776 -setctomiss,0 FGOALS-f3-L_historical_ssp370_thaw_depths.nc thaw_depths/ssp370/FGOALS-f3-L_histor
+=== ALD_370/MIROC6_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:38:09 2026: cdo -O setmisstonn input_data/ALD_370/MIROC6_regrid.nc input_data/ALD_370/MIROC6_regrid_filled.nc\nWed Oct 21 14:36:47 2026: cdo -O remapnn,grid.txt MIROC6_short.nc MIROC6_short_regrid.nc\nWed Oct 21 14:30:50 2026: cdo seltimestep,1/250 MIROC6_historical_ssp370_thaw_depths_wgrid.nc MIROC6_short.nc\nMon Nov 18 16:11:22 2024: cdo setgrid,MIROC6_historical.nc -
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/MIROC6_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:36:47 2026: cdo -O remapnn,grid.txt MIROC6_short.nc MIROC6_short_regrid.nc\nWed Oct 21 14:30:50 2026: cdo seltimestep,1/250 MIROC6_historical_ssp370_thaw_depths_wgrid.nc MIROC6_short.nc\nMon Nov 18 16:11:22 2024: cdo setgrid,MIROC6_historical.nc -setctomiss,9 -setctomiss,0 MIROC6_historical_ssp370_thaw_depths.nc thaw_depths/ssp370/MIROC6_historical_ssp370_thaw_depths_wg
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/MRI_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:41:07 2026: cdo -O setmisstonn input_data/ALD_370/MRI_regrid.nc input_data/ALD_370/MRI_regrid_filled.nc\nWed Oct 21 14:38:03 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:29:04 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp370_thaw_depths_wgrid.nc MRI_short.nc\nMon Nov 18 16:11:21 2024: cdo setgrid,MRI-ESM2-0_historical.nc -setctom
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/MRI_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:38:03 2026: cdo -O remapnn,grid.txt MRI_short.nc MRI_short_regrid.nc\nWed Oct 21 14:29:04 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp370_thaw_depths_wgrid.nc MRI_short.nc\nMon Nov 18 16:11:21 2024: cdo setgrid,MRI-ESM2-0_historical.nc -setctomiss,8.5 -setctomiss,0 MRI-ESM2-0_historical_ssp370_thaw_depths.nc thaw_depths/ssp370/MRI-ESM2-0_historical_ssp370_thaw_
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/Nor_regrid_filled.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:44:08 2026: cdo -O setmisstonn input_data/ALD_370/Nor_regrid.nc input_data/ALD_370/Nor_regrid_filled.nc\nWed Oct 21 14:49:17 2026: cdo remapnn,grid.txt Nor_short.nc Nor_regrid.nc\nWed Oct 21 14:48:52 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp370_thaw_depths_wgrid.nc Nor_short.nc\nMon Nov 18 16:11:22 2024: cdo setgrid,NorESM2-LM_historical.nc -setctomiss,41.
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_370/Nor_regrid.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:49:17 2026: cdo remapnn,grid.txt Nor_short.nc Nor_regrid.nc\nWed Oct 21 14:48:52 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp370_thaw_depths_wgrid.nc Nor_short.nc\nMon Nov 18 16:11:22 2024: cdo setgrid,NorESM2-LM_historical.nc -setctomiss,41.9984 -setctomiss,0 NorESM2-LM_historical_ssp370_thaw_depths.nc thaw_depths/ssp370/NorESM2-LM_historical_ssp370_thaw_dep
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/E3SM_regrid_filled.nc
+		:contact = "Dave Bader (bader2@llnl.gov)" ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:47:49 2026: cdo -O setmisstonn input_data/ALD_585/E3SM_regrid.nc input_data/ALD_585/E3SM_regrid_filled.nc\nWed Oct 21 14:21:16 2026: cdo remapnn,grid.txt E3SM_585_regrid.nc E3SM_regrid2.nc\nWed Oct 21 12:25:29 2026: cdo remapnn,SOC_TN_30deg.nc E3SM_585.nc E3SM_585_regrid.nc\nWed Oct 21 12:21:54 2026: cdo seltimestep,1/250 E3SM-1-0_historical_ssp585_thaw_depths_wgrid.nc 
+		:source_id = "E3SM-1-0" ;
+		:title = "E3SM-1-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/E3SM_regrid.nc
+		:contact = "Dave Bader (bader2@llnl.gov)" ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:21:16 2026: cdo remapnn,grid.txt E3SM_585_regrid.nc E3SM_regrid2.nc\nWed Oct 21 12:25:29 2026: cdo remapnn,SOC_TN_30deg.nc E3SM_585.nc E3SM_585_regrid.nc\nWed Oct 21 12:21:54 2026: cdo seltimestep,1/250 E3SM-1-0_historical_ssp585_thaw_depths_wgrid.nc E3SM_585.nc\nMon Nov 18 16:11:23 2024: cdo setgrid,E3SM-1-0_historical.nc -setctomiss,35.1776 -setctomiss,0 E3SM-1-0_hist
+		:source_id = "E3SM-1-0" ;
+		:title = "E3SM-1-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/FGOALS_regrid_filled.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 17:50:47 2026: cdo -O setmisstonn input_data/ALD_585/FGOALS_regrid.nc input_data/ALD_585/FGOALS_regrid_filled.nc\nWed Oct 21 14:10:19 2026: cdo remapnn,grid.txt FGOALS_remapnn.nc FGOALS_regrid.nc\nWed Oct 21 12:28:27 2026: cdo remapnn,SOC_TN_30deg.nc FGOALS_short.nc FGOALS_remapnn.nc\nWed Oct 21 12:27:24 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp585_thaw_depths
+=== ALD_585/FGOALS_regrid.nc
+		:source_id = "FGOALS-f3-L" ;
+		:title = "FGOALS-f3-L output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:experiment_id = "historical" ;
+		:variant_label = "r1i1p1f1" ;
+		:history = "Wed Oct 21 14:10:19 2026: cdo remapnn,grid.txt FGOALS_remapnn.nc FGOALS_regrid.nc\nWed Oct 21 12:28:27 2026: cdo remapnn,SOC_TN_30deg.nc FGOALS_short.nc FGOALS_remapnn.nc\nWed Oct 21 12:27:24 2026: cdo seltimestep,1/250 FGOALS-f3-L_historical_ssp585_thaw_depths_wgrid.nc FGOALS_short.nc\nMon Nov 18 16:11:24 2024: cdo setgrid,FGOALS-f3-L_historical.nc -setctomiss,35.1776 -setctomiss,0 
+=== ALD_585/MIROC6_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:53:29 2026: cdo -O setmisstonn input_data/ALD_585/MIROC6_regrid.nc input_data/ALD_585/MIROC6_regrid_filled.nc\nWed Oct 21 14:16:37 2026: cdo remapnn,grid.txt MIROC6_remapnn.nc MIROC6_regrid.nc\nWed Oct 21 12:29:43 2026: cdo remapnn,SOC_TN_30deg.nc MIROC6_short.nc MIROC6_remapnn.nc\nWed Oct 21 12:29:19 2026: cdo seltimestep,1/250 MIROC6_historical_ssp585_thaw_depths_wgri
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/MIROC6_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:16:37 2026: cdo remapnn,grid.txt MIROC6_remapnn.nc MIROC6_regrid.nc\nWed Oct 21 12:29:43 2026: cdo remapnn,SOC_TN_30deg.nc MIROC6_short.nc MIROC6_remapnn.nc\nWed Oct 21 12:29:19 2026: cdo seltimestep,1/250 MIROC6_historical_ssp585_thaw_depths_wgrid.nc MIROC6_short.nc\nMon Nov 18 16:11:28 2024: cdo setgrid,MIROC6_historical.nc -setctomiss,9 -setctomiss,0 MIROC6_historica
+		:source_id = "MIROC6" ;
+		:title = "MIROC6 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/MRI_regrid_filled.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:56:21 2026: cdo -O setmisstonn input_data/ALD_585/MRI_regrid.nc input_data/ALD_585/MRI_regrid_filled.nc\nWed Oct 21 14:15:30 2026: cdo remapnn,grid.txt MRI_remapnn.nc MRI_regrid.nc\nWed Oct 21 12:35:26 2026: cdo remapnn,SOC_TN_30deg.nc MRI_short.nc MRI_remapnn.nc\nWed Oct 21 12:33:27 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp585_thaw_depths_wgrid.nc MRI_short
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/MRI_regrid.nc
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:15:30 2026: cdo remapnn,grid.txt MRI_remapnn.nc MRI_regrid.nc\nWed Oct 21 12:35:26 2026: cdo remapnn,SOC_TN_30deg.nc MRI_short.nc MRI_remapnn.nc\nWed Oct 21 12:33:27 2026: cdo seltimestep,1/250 MRI-ESM2-0_historical_ssp585_thaw_depths_wgrid.nc MRI_short.nc\nMon Nov 18 16:11:26 2024: cdo setgrid,MRI-ESM2-0_historical.nc -setctomiss,8.5 -setctomiss,0 MRI-ESM2-0_historical
+		:source_id = "MRI-ESM2-0" ;
+		:title = "MRI-ESM2-0 output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/Nor_regrid_filled.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 17:59:23 2026: cdo -O setmisstonn input_data/ALD_585/Nor_regrid.nc input_data/ALD_585/Nor_regrid_filled.nc\nWed Oct 21 14:14:30 2026: cdo remapnn,grid.txt Nor_remapnn.nc Nor_regrid.nc\nWed Oct 21 13:32:55 2026: cdo remapnn,SOC_TN_30deg.nc Nor_short.nc Nor_remapnn.nc\nWed Oct 21 13:32:11 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp585_thaw_depths_wgrid.nc Nor_sho
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
+=== ALD_585/Nor_regrid.nc
+		:contact = "Please send any requests or bug reports to noresm-ncc@met.no." ;
+		:experiment_id = "historical" ;
+		:history = "Wed Oct 21 14:14:30 2026: cdo remapnn,grid.txt Nor_remapnn.nc Nor_regrid.nc\nWed Oct 21 13:32:55 2026: cdo remapnn,SOC_TN_30deg.nc Nor_short.nc Nor_remapnn.nc\nWed Oct 21 13:32:11 2026: cdo seltimestep,261/510 NorESM2-LM_historical_ssp585_thaw_depths_wgrid.nc Nor_short.nc\nMon Nov 18 16:11:27 2024: cdo setgrid,NorESM2-LM_historical.nc -setctomiss,41.9984 -setctomiss,0 NorESM2-LM_hist
+		:source_id = "NorESM2-LM" ;
+		:title = "NorESM2-LM output prepared for CMIP6" ;
+		:variable_id = "tsl" ;
+		:variant_label = "r1i1p1f1" ;
