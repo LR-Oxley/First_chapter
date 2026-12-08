@@ -77,7 +77,7 @@ Run these after all runs of the main chain have finished. Tables go to `analysis
 
 | Script | What it does | Reads |
 |---|---|---|
-| `N_thaw_check.R` | Checks N_AL for the present day (1995–2014) with the raw and the bias-corrected z\* of each model, with the ESA CCI z\*, and with z\* = 3 m and 5 m. With z\* = 3 m it must reproduce the soil N stock. | z\* files of `ALD_models_plot.R`, input data |
+| `N_thaw_check.R` | Checks N_AL for the present day (1995–2014) with the raw and the bias-corrected z\* of each model, with the ESA CCI z\*, and with z\* = 3 m and 5 m.  | z\* files of `ALD_models_plot.R`, input data |
 | `analysis_N_thaw.R` | N_AL and N_thaw,cum per model: pan-Arctic and biome stocks, numbers for the text, N stocks 0–3 m and 0–5 m, time series, maps of the present day and of the change by 2080–2099, the biome map and the N depth profiles. | output of `N_thaw_models.R` |
 | `N_inorg_change_maps.R` | Maps of N_inorg (g N m⁻² yr⁻¹): present day and change by 2080–2099, multi-model mean per SSP (GeoTIFFs in `analysis/N_inorg_change_maps/geotiff/`). Also saves the map data for Figure 4 and Figure S7 (`analysis/N_inorg_change_maps/Fig4_map_data.rds`). Run it **before** `analysis_csv_models.R`. | monthly NetCDF maps of `4D_min_models.R` |
 | `analysis_csv_models.R` | Pan-Arctic time series (relative to 1995–2014), the numbers for the text, mineralisation rates and a bookkeeping check. Draws Figure 4 and Figures S7–S11. | diagnostics CSVs of `4D_min_models.R`, `analysis/N_inorg_change_maps/Fig4_map_data.rds` |
