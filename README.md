@@ -7,6 +7,23 @@ The calculation runs from 1850 to 2099 for five CMIP6 models and four SSP scenar
 The code only tracks N that was frozen before thaw, i.e. N stored below the pre-industrial (1850–1900) active layer.
 It does not cover N cycling in soil that was already part of the active layer before 1850.
 
+## Getting started
+
+Before running the code on your own system:
+
+1. **Download the input data** from Zenodo (https://doi.org/10.5281/zenodo.24969848) into a folder `input_data/` in the project folder. Then move the active-layer files back into one subfolder per scenario, as the scripts expect:
+   ```bash
+   cd input_data
+   for ssp in 126 245 370 585; do
+     mkdir -p ALD_$ssp
+     for f in ALD_${ssp}_*.nc; do mv "$f" ALD_$ssp/${f#ALD_${ssp}_}; done
+   done
+   mkdir -p ESA_ALD_files && mv ESA_ALD_present_day.nc ESA_ALD_files/
+   ```
+2. **Set your paths in `R_scripts/config.R`.** `model_output_dir` points to the storage server used for this study and must be changed to a folder with enough space. All other paths are relative to the project folder and can stay as they are.
+3. **Adapt the SLURM job scripts** in `slurm_scripts/` to your cluster: `--chdir` (path to your project folder), `--account`, `--partition`, `--qos`, and the `module load` lines.
+4. **Run all scripts from the project folder** (the folder that contains `R_scripts/`), because they load `R_scripts/config.R` with a relative path.
+
 ---
 
 ## Folders
@@ -218,8 +235,8 @@ done
 ---
 
 ## Input data
-
-The input data are not included in this repository. The scripts expect them in `input_data/`:
+The input data are not included in this repository. Their processed versions are available at Zenodo (https://doi.org/10.5281/zenodo.24969848); see "Getting started" for how to set them up.
+The scripts expect them in `input_data/`:
 
 | File | Content | Source |
 |---|---|---|
